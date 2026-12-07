@@ -746,6 +746,8 @@ const SINK_DEPTH = 120; // porselen eviye hazne derinliği sabit 12 cm (kullanı
 const SLAB_PT = 6, GLUE_T = 2, KONTRA_T = 12, KONTRA_PAY = SLAB_PT + GLUE_T, BASIN_SH = KONTRA_PAY + KONTRA_T, VESSEL_HOLE = 180;
 const kontraTop = (c = cfg) => c.top.t > SLAB_PT; // kalın tezgahta kontra gövde
 const INT_MIN_W = 600; // porselen entegre eviye en az 60 cm modülde; daha darına yalnız çanak lavabo
+const SINK_MIN_W = 500; // LAVABO (çanak da) EN AZ 50 cm modüle konur (kullanıcı 2026-12-07: 30 cm'ye bile ekleniyordu)
+const sinkMod = m => !!m && modTop(m) && m.width >= SINK_MIN_W; // lavabo konabilecek modül: tezgahlı ve en az 50 cm
 /* PORSELEN EVİYE EN FAZLA GENİŞLİK (kullanıcı 2026-10-23): 60 cm modülde 50, 70 cm'de 60; daha geniş modülde kenarlardan en az 10 cm (W − 200), 60'ın altına inmez (75 cm modül 55'e düşmesin) */
 const intMaxW = W => W < 700 ? W - 100 : Math.max(600, W - 200);
 const intEdge = W => W <= 700 ? 50 : 100; // eviyenin modül kenarına en az uzaklığı (kaydırmada da)
@@ -1175,11 +1177,14 @@ function normalize(c = cfg){
   // organizer: genişlik SON hâline yuvarlandıktan sonra (boy dolaplar genişliği yukarıda kendi kuralıyla değiştirir); genişliğe uymayan / eski adlı düzen → o grubun ilk düzeni; boy dolapta organizer yok
   c.modules.forEach(m => { if (isTall(m) || isUpper(m)){ m.org = {}; return; } const ok = orgOpts(m.width); Object.keys(m.org).forEach(k => { const v = m.org[k]; if (v && v !== 'yok' && !ok.includes(v)) m.org[k] = ok[0]; }); });
   // BOY DOLAP ARAYA GİREBİLİR (kullanıcı 2026-10-20; eskiden yalnız uçlardaydı): araya girerse tezgah iki yanında ayrı parça olur (topRuns)
-  const ids = new Set(ctrMods(c).filter(modTop).map(m => m.uid)); // lavabo yalnız TEZGAHLI tezgah altı modülde (kullanıcı 2026-10-20)
+  const narrowSink = c.sinks.some(s => c.modules.some(m => m.uid === s.module && modTop(m) && m.width < SINK_MIN_W));
+  const ids = new Set(ctrMods(c).filter(sinkMod).map(m => m.uid)); // lavabo yalnız TEZGAHLI tezgah altı modülde (kullanıcı 2026-10-20)
   // lavabolu modül boy dolaba çevrilirse ya da tezgahı kaldırılırsa lavabo silinir (başka modüle taşınmaz; orada zaten lavabo olabilir)
   const noTopSink = c.sinks.some(s => c.modules.some(m => m.uid === s.module && !isTall(m) && !modTop(m)));
   c.sinks = c.sinks.filter(s => ids.size && !c.modules.some(m => m.uid === s.module && (isTall(m) || !modTop(m))));
   if (noTopSink && c === cfg) toast('Tezgahı olmayan modüle lavabo konmaz; lavabo kaldırıldı');
+  c.sinks = c.sinks.filter(s => !c.modules.some(m => m.uid === s.module && modTop(m) && m.width < SINK_MIN_W)); // 50 cm'den dar modülün lavabosu silinir (modül daraltılınca)
+  if (narrowSink && c === cfg) toast(`Lavabo en az ${SINK_MIN_W/10} cm modüle konur; lavabo kaldırıldı`);
   let narrow = 0;
   c.sinks.forEach(s => {
     if (!ids.has(s.module)) s.module = [...ids][0]; // modülü bulunamayan lavabo ilk tezgahlı modüle
@@ -3631,7 +3636,7 @@ function renderLeft(){
   L_.dataset.tab = tab; if (st) L_.querySelector('.pbody').scrollTop = st;
 }
 function sinkEditor(s, mx){
-  const modOpts = cfg.modules.map((m, i) => !modTop(m) ? '' : `<option value="${m.uid}" ${s.module === m.uid ? 'selected' : ''}>M${i+1} · ${m.width/10} cm</option>`).join('');
+  const modOpts = cfg.modules.map((m, i) => !sinkMod(m) ? '' : `<option value="${m.uid}" ${s.module === m.uid ? 'selected' : ''}>M${i+1} · ${m.width/10} cm</option>`).join('');
   const id = s.uid, vessel = s.type !== 'integrated';
   return `<div class="box">
     <div class="field"><label for="sk-type-${id}">Tip</label><select id="sk-type-${id}" data-s="${id}" data-f="type">${Object.entries(SINKS).map(([k, v]) => `<option value="${k}" ${s.type === k ? 'selected' : ''} ${k === 'integrated' && !intAllowed(s.module) ? 'disabled' : ''}>${v.label}${k === 'integrated' && !intAllowed(s.module) ? (modTop(cfg.modules.find(m => m.uid === s.module)) ? ` (en az ${INT_MIN_W/10} cm modül)` : ' (bu modülde tezgah yok)') : ''}</option>`).join('')}</select></div>
@@ -3791,12 +3796,12 @@ function renderRight(){
     }
   } else if (tab === 'lavabo'){
     const ss = c.sinks.find(s => s.uid === ui.selSink);
-    const selM = c.modules.find(x => x.uid === ui.sel), firstTop = ctrMods(c).find(modTop), tgt = ss ? ss.module : (modTop(selM) ? selM.uid : firstTop?.uid); // lavabonun gideceği modül (yalnız tezgahlı)
-    const selNoTop = !ss && selM && !isTall(selM) && !isUpper(selM) && !modTop(selM); // seçili TEZGAH ALTI modülde tezgah yok: lavabo konmaz (boy dolap / üst modül seçiliyken ilk tezgahlı modüle konur)
-    const curType = ss ? ss.type : null, intOK = intAllowed(tgt), canSink = !!firstTop && !selNoTop;
+    const selM = c.modules.find(x => x.uid === ui.sel), firstTop = ctrMods(c).find(sinkMod), tgt = ss ? ss.module : (sinkMod(selM) ? selM.uid : firstTop?.uid); // lavabonun gideceği modül (yalnız tezgahlı)
+    const selNoTop = !ss && selM && !isTall(selM) && !isUpper(selM) && !modTop(selM), selNarrow = !ss && selM && !isTall(selM) && !isUpper(selM) && modTop(selM) && selM.width < SINK_MIN_W; // seçili TEZGAH ALTI modülde tezgah yok: lavabo konmaz (boy dolap / üst modül seçiliyken ilk tezgahlı modüle konur)
+    const curType = ss ? ss.type : null, intOK = intAllowed(tgt), canSink = !!firstTop && !selNoTop && !selNarrow;
     body = `<div><div class="lbl" style="margin-bottom:6px">Lavabo tipi${ss ? ' · seçili lavabo' : ''}</div>
       <div class="seg">${Object.entries(SINKS).map(([k, v]) => `<button data-act="sink-type" data-v="${k}" aria-pressed="${curType === k}" ${canSink && (k !== 'integrated' || intOK) ? '' : 'disabled'}${k === 'integrated' && !intOK ? ` title="Porselen eviye için modül en az ${INT_MIN_W/10} cm olmalı"` : ''}>${v.label}</button>`).join('')}</div>
-      ${!canSink ? `<p class="hint" style="margin:6px 0 0">${selNoTop ? `M${c.modules.indexOf(selM) + 1} modülünde tezgah yok; tezgahsız modüle lavabo konmaz.` : ctrMods(c).length ? 'Lavabo yalnız tezgahlı modüle konur; <b>Tezgah</b> sekmesinden bir modüle tezgah ekleyin.' : 'Lavabo yalnız tezgahlı modüllere konur; önce tezgah altı modül ekleyin.'}</p>` : intOK ? '' : `<p class="hint" style="margin:6px 0 0">Modül ${INT_MIN_W/10} cm'den dar: yalnız çanak lavabo konabilir.</p>`}
+      ${!canSink ? `<p class="hint" style="margin:6px 0 0">${selNoTop ? `M${c.modules.indexOf(selM) + 1} modülünde tezgah yok; tezgahsız modüle lavabo konmaz.` : selNarrow ? `M${c.modules.indexOf(selM) + 1} modülü ${selM.width/10} cm; lavabo en az ${SINK_MIN_W/10} cm modüle konur.` : ctrMods(c).some(modTop) ? `Lavabo en az ${SINK_MIN_W/10} cm genişlikte, tezgahlı modüle konur.` : ctrMods(c).length ? 'Lavabo yalnız tezgahlı modüle konur; <b>Tezgah</b> sekmesinden bir modüle tezgah ekleyin.' : 'Lavabo yalnız tezgahlı modüllere konur; önce tezgah altı modül ekleyin.'}</p>` : intOK ? '' : `<p class="hint" style="margin:6px 0 0">Modül ${INT_MIN_W/10} cm'den dar: yalnız çanak lavabo konabilir.</p>`}
       <button class="btn sm" data-act="add-sink" style="margin-top:8px" ${canSink ? '' : 'disabled'}>+ Yeni lavabo</button></div>
       ${c.sinks.length ? `<ul class="items">${c.sinks.map(s => { const mi = mx.map[s.module]; return `<li aria-current="${ui.selSink === s.uid}"><button class="it" data-act="sel-sink" data-id="${s.uid}"><span>${SINKS[s.type].label}</span><span class="mono muted">M${mi ? mi.i + 1 : '?'} · ${s.w}</span></button><button class="x" data-act="del-sink" data-id="${s.uid}" aria-label="Lavaboyu sil" title="Sil">×</button></li>`; }).join('')}</ul>` : '<p class="hint" style="margin:0">Lavabo yok. Altındaki modülün üst çekmecesi otomatik U kesimli olur.</p>'}
       ${ss ? sinkEditor(ss, mx) : ''}`;
@@ -4013,7 +4018,7 @@ function retype(m, type, mx = moduleX()){
   if (grp(type) === 'u'){ m.bottom = topH() + UPPER_UP; m.x = r ? Math.round((r.x0 + r.x1)/20)*10 : 0; }
 }
 function addSink(t, target){
-  target = modTop(target) ? target : ctrMods(cfg).find(modTop); if (!target) return; // lavabo yalnız tezgahlı modüle (boy dolaba ve tezgahsız modüle konmaz)
+  target = sinkMod(target) ? target : ctrMods(cfg).find(sinkMod); if (!target) return; // lavabo yalnız tezgahlı modüle (boy dolaba ve tezgahsız modüle konmaz)
   const s = {uid: uid(), type: t, module: target.uid, offset: 0, depth: SINK_DEPTH, drain: 'zarf'}; sinkDefaults(s, t);
   cfg.sinks.push(s); ui.selSink = s.uid; ui.rightTab = 'lavabo'; refresh({left:false});
 }
@@ -4077,7 +4082,8 @@ document.addEventListener('click', e => {
     case 'sink-type': {
       const ss = cfg.sinks.find(x => x.uid === ui.selSink), t = b.dataset.v;
       if (!ss && sel && !isTall(sel) && !isUpper(sel) && !modTop(sel)){ toast('Bu modülde tezgah yok; tezgahsız modüle lavabo konmaz'); break; }
-      { const tu = ss ? ss.module : (modTop(sel) ? sel.uid : ctrMods(cfg).find(modTop)?.uid);
+      if (!ss && sel && !isTall(sel) && !isUpper(sel) && sel.width < SINK_MIN_W){ toast(`Lavabo en az ${SINK_MIN_W/10} cm modüle konur`); break; }
+      { const tu = ss ? ss.module : (sinkMod(sel) ? sel.uid : ctrMods(cfg).find(sinkMod)?.uid);
         if (t === 'integrated' && !intAllowed(tu)){ toast(`Porselen eviye için modül en az ${INT_MIN_W/10} cm olmalı`); break; } }
       if (!ss){ addSink(t, sel); break; }
       sinkDefaults(ss, t);
@@ -4086,8 +4092,8 @@ document.addEventListener('click', e => {
     case 'add-sink': {
       // lavabosu olmayan modüle yerleşir (lavabo kendi modülüne aittir, s.module; eskiden ±300 mm yakınlık sayılıyordu ve komşusunda lavabo olan boş modül dolu sanılıyordu — tam tarama 2026-11-10)
       const free = m => !cfg.sinks.some(k => k.module === m.uid);
-      const target = (modTop(sel) && free(sel)) ? sel : ctrMods(cfg).find(m => modTop(m) && free(m)); // yalnız tezgahlı modül
-      if (!target){ toast('Yeni lavabo için boş, tezgahlı modül yok'); break; }
+      const target = (sinkMod(sel) && free(sel)) ? sel : ctrMods(cfg).find(m => sinkMod(m) && free(m)); // yalnız tezgahlı modül
+      if (!target){ toast(`Yeni lavabo için boş, tezgahlı ve en az ${SINK_MIN_W/10} cm modül yok`); break; }
       const t = cfg.sinks.find(x => x.uid === ui.selSink)?.type || 'integrated';
       addSink(t === 'integrated' && !intAllowed(target.uid) ? 'vessel_round' : t, target); break;
     }
