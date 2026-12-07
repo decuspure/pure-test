@@ -3123,7 +3123,8 @@ function buildBasin(r, tg, X0 = 0){
   sb(P, hP, d, tm, r.x0 - P/2, TOTAL_H - hP/2, cz, tg);         // sol duvar
   sb(P, hP, d, tm, r.x1 + P/2, TOTAL_H - hP/2, cz, tg);         // sağ duvar
   sb(w, P, d, tm, cx, yF - P/2, cz, tg);                        // taban
-  const km = std('kontra', () => new THREE.MeshStandardMaterial({color: srgb('#dcc49a'), roughness: .85, metalness: 0, envMapIntensity: .3}));
+  // kontra kutunun DIŞI koyu gri yalıtım kaplamalı görünür (kullanıcı 2026-12-07: çekmece açılınca kontra rengi görünmesin)
+  const km = std('kontraYalitim', () => new THREE.MeshStandardMaterial({color: srgb('#3a3c3f'), roughness: .95, metalness: 0, envMapIntensity: .2}));
   const K = KONTRA_T, kw = w + 2*KONTRA_PAY, kd = d + 2*KONTRA_PAY, kb = yF - BASIN_SH, kt = slabB, kh = kt - kb;
   if (kh > K){
     box(kw, K, kd, km, cx, kb + K/2, cz, tg);                                    // kutu tabanı (porselen tabanın 2 mm altında)
