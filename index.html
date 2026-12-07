@@ -2127,6 +2127,53 @@ function carve(w, h, d, mat, x, y, z, parent, extra, vert, noBasin){ // vert: su
   });
   pieces.forEach(p => { const b = box(p.x1 - p.x0, p.y1 - p.y0, p.z1 - p.z0, mat, (p.x0 + p.x1)/2, (p.y0 + p.y1)/2, (p.z0 + p.z1)/2, parent); if (vert) grainV(b); });
 }
+/* YAN DİKME TEK PARÇA (kullanıcı 2026-12-07: "yan paneller gola kertikli tek parça"): carve ile aynı kesimler, ama parça kutulara bölünmez —
+   yandan kesit (z, y) dikdörtgenden kesimler çıkarılarak çokgen olur ve x boyunca T kalınlıkta çekilir; birleşim çizgisi yok.
+   Kesim yan dikmenin kalınlığını kısmen keserse (x'te tam örtmüyorsa) eski carve'a düşer. vert: su yönü dikey */
+function carveSide(w, h, d, mat, x, y, z, parent, extra, vert, noBasin){
+  const px0 = x - w/2, px1 = x + w/2, Y0 = y - h/2, Y1 = y + h/2, Z0 = z - d/2, Z1 = z + d/2, cuts = [];
+  for (const b of (noBasin ? [] : basinCut).concat(extra || [])){
+    const by0 = b.y0 != null ? b.y0 : b.yb, by1 = b.y1 != null ? b.y1 : Infinity;
+    if (b.x1 <= px0 || b.x0 >= px1 || b.z1 <= Z0 || b.z0 >= Z1 || by1 <= Y0 || by0 >= Y1) continue;
+    if (b.x0 > px0 + .01 || b.x1 < px1 - .01) return carve(w, h, d, mat, x, y, z, parent, extra, vert, noBasin);
+    cuts.push({z0: Math.max(Z0, b.z0), z1: Math.min(Z1, b.z1), y0: Math.max(Y0, by0), y1: Math.min(Y1, by1)});
+  }
+  if (!cuts.length){ const b = box(w, h, d, mat, x, y, z, parent); if (vert) grainV(b); return b; }
+  // ızgara: kesim sınırlarından hücreler, dolu hücrelerin sınır kenarları (dolu taraf solda) zincirlenir
+  const uq = a => [...new Set(a.map(v => Math.round(v*1000)/1000))].sort((p, q) => p - q);
+  const zs = uq([Z0, Z1].concat(...cuts.map(c => [c.z0, c.z1]))), ys = uq([Y0, Y1].concat(...cuts.map(c => [c.y0, c.y1])));
+  const nz = zs.length - 1, ny = ys.length - 1;
+  const full = (i, j) => { if (i < 0 || j < 0 || i >= nz || j >= ny) return false;
+    const zc = (zs[i] + zs[i + 1])/2, yc = (ys[j] + ys[j + 1])/2;
+    return !cuts.some(c => zc > c.z0 && zc < c.z1 && yc > c.y0 && yc < c.y1); };
+  const edges = new Map(), key = (i, j) => i + ',' + j, add = (a, b) => { const k = key(...a); (edges.get(k) || edges.set(k, []).get(k)).push(b); };
+  for (let i = 0; i < nz; i++) for (let j = 0; j < ny; j++) if (full(i, j)){ // saat yönü tersine (z → u, y → v)
+    if (!full(i, j - 1)) add([i, j], [i + 1, j]);
+    if (!full(i + 1, j)) add([i + 1, j], [i + 1, j + 1]);
+    if (!full(i, j + 1)) add([i + 1, j + 1], [i, j + 1]);
+    if (!full(i - 1, j)) add([i, j + 1], [i, j]);
+  }
+  const loops = [];
+  for (const [k0, list] of edges){ while (list.length){
+    const st = k0.split(',').map(Number), pts = [st]; let cur = list.pop(), guard = 0;
+    while (key(...cur) !== k0 && guard++ < 10000){ pts.push(cur); const nx = edges.get(key(...cur)); if (!nx || !nx.length) break; cur = nx.pop(); }
+    const P = pts.map(([i, j]) => [zs[i], ys[j]]).filter((p, n, a) => { const q = a[(n - 1 + a.length) % a.length], r = a[(n + 1) % a.length];
+      return Math.abs((p[0] - q[0])*(r[1] - p[1]) - (p[1] - q[1])*(r[0] - p[0])) > 1e-6; }); // doğrusal ara noktalar atılır
+    if (P.length >= 3) loops.push(P); } }
+  const area = P => P.reduce((s, p, n) => { const q = P[(n + 1) % P.length]; return s + p[0]*q[1] - q[0]*p[1]; }, 0)/2;
+  const inside = (pt, P) => { let r = false; for (let a = 0, b = P.length - 1; a < P.length; b = a++){ const [xa, ya] = P[a], [xb, yb] = P[b];
+    if ((ya > pt[1]) !== (yb > pt[1]) && pt[0] < (xb - xa)*(pt[1] - ya)/(yb - ya) + xa) r = !r; } return r; };
+  const outers = loops.filter(P => area(P) > 0), holes = loops.filter(P => area(P) < 0);
+  const shapes = outers.map(P => { const s = new THREE.Shape(P.map(p => new THREE.Vector2(p[0], p[1]))); s.userData = {P}; return s; });
+  holes.forEach(H => { const s = shapes.find(s => inside([(H[0][0] + H[1][0])/2 + 1e-3, (H[0][1] + H[1][1])/2 + 1e-3], s.userData.P)) || shapes[0];
+    if (s) s.holes.push(new THREE.Path(H.map(p => new THREE.Vector2(p[0], p[1])))); });
+  if (!shapes.length) return null;
+  const geo = new THREE.ExtrudeGeometry(shapes, {depth: w, bevelEnabled: false}); geo.rotateY(-Math.PI/2); geo.translate(px1, 0, 0); // kesit u → z, çekme → x
+  const tile = mat.userData && mat.userData.tile, uv = geo.attributes.uv;
+  if (tile){ for (let i = 0; i < uv.count; i++){ const u = uv.getX(i), v = uv.getY(i); if (vert) uv.setXY(i, v/tile, u/tile); else uv.setXY(i, u/tile, v/tile); } uv.needsUpdate = true; }
+  const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = mesh.receiveShadow = true; addEdges(mesh); parent.add(mesh);
+  return mesh;
+}
 /* yan yana bazalı modüllerin bazası tek parça: 10 cm, kapak malzemesi */
 /* ÜST PANEL PARÇALARI (kullanıcı 2026-10-23: "tezgahta yaptığımız gibi tek parça"): yan yana, üst panelli tezgahsız modüllerde panel TEK PARÇA —
    aynı kalınlık, aynı üst kot, aralarında boşluk yok (boşlukta, tezgahlı / boy dolapta ya da kalınlık / kot farkında kesilir); kapamaların da üstünü örter.
@@ -2185,8 +2232,8 @@ function buildModule(m, x0, idx, mx){
     });
   }
   const bz = onBase(m), sH = bz ? H - T : H, sY = bz ? bottomY + T + (H - T)/2 : bottomY + H/2; // BİRLEŞİM: bazalıda alt tabla tam en, yanlar üstünde; askıda yanlar tam boy
-  carve(T, sH, cd, bm, x0 + T/2, sY, cd/2, g, golaCut);
-  carve(T, sH, cd, bm, x0 + W - T/2, sY, cd/2, g, golaCut);
+  carveSide(T, sH, cd, bm, x0 + T/2, sY, cd/2, g, golaCut);
+  carveSide(T, sH, cd, bm, x0 + W - T/2, sY, cd/2, g, golaCut);
   box(bz ? W : W - 2*T, T, cd, bm, cx, bottomY + T/2, cd/2, g);
   box(W - 2*T, H - T, backT(c.body.mat), bm, cx, bottomY + T + (H - T)/2, TALL_BACK_IN - backT(c.body.mat)/2, g); // arkalık (kaplamada 9, lam / lake'de 8 mm) kanalda, ön yüzü arka kenardan 25 mm içeride
   if (onBase(m)){ // bazalı modül: gövdenin altında 4 adet PLASTİK AYARLI BAZA AYAĞI (kullanıcı 2026-10-09; parça listesinde "Ayarlı baza ayağı" × 4)
@@ -2559,8 +2606,8 @@ function buildTall(m, x0, idx, mx){
     const shD = cd - TALL_BACK(c) - (gola ? GOLA_D + 4 : 20), nSh = pairShelves(H);
     [x0, seam].forEach(bx => {
       const bc = bx + hw/2;
-      carve(T, H, cd, bm, bx + T/2, bottomY + H/2, cd/2, g, vCut, true, true); // boy dolap: eviye hazne kesiminden etkilenmez (noBasin)
-      carve(T, H, cd, bm, bx + hw - T/2, bottomY + H/2, cd/2, g, vCut, true, true);
+      carveSide(T, H, cd, bm, bx + T/2, bottomY + H/2, cd/2, g, vCut, true, true); // boy dolap: eviye hazne kesiminden etkilenmez (noBasin)
+      carveSide(T, H, cd, bm, bx + hw - T/2, bottomY + H/2, cd/2, g, vCut, true, true);
       carve(hw - 2*T, T, cd, bm, bc, bottomY + T/2, cd/2, g, vCut, false, true);
       carve(hw - 2*T, T, cd - TALL_BACK_IN, bm, bc, top - T/2, TALL_BACK_IN + (cd - TALL_BACK_IN)/2, g, vCut, false, true); // üst tabla arkalığın önünde biter
       box(hw - 2*T, H - T, backT(c.body.mat), bm, bc, bottomY + T + (H - T)/2, TALL_BACK_IN - backT(c.body.mat)/2, g); // arkalık en üste kadar
@@ -2574,8 +2621,8 @@ function buildTall(m, x0, idx, mx){
   } else {
   const golaCut = gola ? [{x0: x0 - 1, x1: x0 + W + 1, z0: cd - GOLA_D, z1: cd + 1, y0: split - C_H/2, y1: split + C_H/2}] : [];
   // gövde
-  carve(T, H, cd, bm, x0 + T/2, bottomY + H/2, cd/2, g, golaCut, true, true);
-  carve(T, H, cd, bm, x0 + W - T/2, bottomY + H/2, cd/2, g, golaCut, true, true);
+  carveSide(T, H, cd, bm, x0 + T/2, bottomY + H/2, cd/2, g, golaCut, true, true);
+  carveSide(T, H, cd, bm, x0 + W - T/2, bottomY + H/2, cd/2, g, golaCut, true, true);
   box(W - 2*T, T, cd, bm, cx, bottomY + T/2, cd/2, g);
   box(W - 2*T, T, cd - TALL_BACK_IN, bm, cx, top - T/2, TALL_BACK_IN + (cd - TALL_BACK_IN)/2, g); // üst tabla arkalığın önünde biter (arkalık yukarıdan kanala sürülür)
   box(W - 2*T, H - T, backT(c.body.mat), bm, cx, bottomY + T + (H - T)/2, TALL_BACK_IN - backT(c.body.mat)/2, g); // arkalık alt tablanın üstünden en üste kadar
