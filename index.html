@@ -1485,7 +1485,7 @@ function cutList(c = cfg){
       hw.push({item:'Gizli askı mekanizması', mod, qty:2, price:0});
       if (nSh) hw.push({item:'Raf pimi', mod, qty:4*nSh, price:PRICE.pin});
       if (tallWash(m)){ const wm = washModel(W), wd = WASH[wm]; // Vauth-Sagel ENVI Space XX Pro, beyaz (makroaks.com.tr)
-        hw.push({item:`Vauth-Sagel ENVI Space XX Pro ${wd.name} (${wd.code}) · tam açılım, yavaşlatıcılı, sürgülü üst kapak · istenen renk çekmecelerle aynı (Carbon black), tedarikçiden teyit · ${wm}'lük model${W > wm + 20 ? ` · iki yanda ${(W - wm)/2} mm dolgu` : ''}`, mod, qty:1, price:PRICE.envi[wm] || 0}); }
+        hw.push({item:`Vauth-Sagel ENVI Space XX Pro ${wd.name} (${wd.code}) · tam açılım, yavaşlatıcılı, sürgülü üst kapak · ${wm}'lük model${W > wm + 20 ? ` · iki yanda ${(W - wm)/2} mm dolgu` : ''}`, mod, qty:1, price:PRICE.envi[wm] || 0}); }
       if (tallPantry(m)){ const tg = TYPES[m.type].tg, nT = TYPES[m.type].trays; // Vauth-Sagel VS TAL Gate Planero Lava (antrasit), 45'lik kapak — makroaks.com.tr ürün listesi
         hw.push({item:`Vauth-Sagel VS TAL Gate ray mekanizması Lava (90007610) · kiler ${tg.set}, 45'lik kapak · kapakla birlikte açılır · KOMPLE SET (mekanizma + çerçeve + kapak bağlantısı + sepetler)`, mod, qty:1, price:PRICE.talGate[m.type] || 0});
         hw.push({item:`Vauth-Sagel VS TAL Gate ${tg.frame[1]} Lava (${tg.frame[0]}) · sete dahil`, mod, qty:1, price:0});
