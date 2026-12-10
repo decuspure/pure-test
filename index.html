@@ -781,7 +781,7 @@ const STATUSES = [
   {id:'sevk', label:'Sevkiyata hazır'},
   {id:'teslim', label:'Teslim edildi'}
 ];
-/* birim fiyatlar (€, SATIŞ): çoğu gerçek (2026-10-12’den beri); cam ve lake boyası / işçiliği örnek; çubuk kulp geçici; 0 olanlar sonra girilecek */
+/* birim fiyatlar (€, SATIŞ): çoğu gerçek (2026-10-12’den beri); lake boyası / işçiliği örnek; çubuk kulp geçici; 0 olanlar sonra girilecek */
 const PRICE = {
   m2:{kaplama19:144, kaplama9:96.68, lam18:37.17, lam9:26.51}, // satış €/m² (kaplama, lam; lam9 = 8 mm plaka); lake m² PRICE.lake bileşenlerinden (lakeM2)
   // LAKE (kullanıcı 2026-10-26): ham MDF + iki yüz × (astar + tiner + boya + boya işçiliği), €/m² (boyalı 1 m² için); boya (renge göre) ve işçilik henüz verilmedi (0)
@@ -798,7 +798,7 @@ const PRICE = {
   topEdge:{silim:270.42, gonye:1698.22}, /* tezgah kenar işçiliği SATIŞ €/m, ÖN KENAR boyu (kullanıcı 2026-12-10: maliyet TL/mt, 55,47 TL/€ × 4): 6 mm tezgahta 12 mm silim, 30 / 80 / 120 mm tezgahta 45° birleşim + alın kalınlaştırma */
   // çanak lavabo satış € (kullanıcı 2026-10-26): Artis tek renk; Antao beyaz (R1) ve mat renkler (RW, AM, R8, R7) ayrı
   vessel:{std:2218.24, '4A7240':{R1:2554.58, mat:2992.94}, '4A7351':{R1:2754.86, mat:3238.56}, '4A7465':{R1:3008.06, mat:3540.88}}, /* çanak SATIŞ fiyatı (kullanıcı 2026-11-18: listedeki tutarlar maliyetmiş, satış = maliyet × 4; maliyet koda yazılmaz) */ drain:{gizli:649, rampa:649, zarf:576.89} /* kendinden eviye imalatı SATIŞ €/adet (kullanıcı 2026-12-10: maliyet TL, × 4; gizli = eğimli gizli) */, // batarya SATILMAZ (kullanıcı 2026-10-26): fiyatta ve listelerde batarya kalemi yok; 3B'de yalnız görsel
-  mirrorM2:122.59 /* ayna SATIŞ €/m² (kullanıcı 2026-11-18: maliyet TL/m², 55,47 TL/€ kurla, × 4) */, glassM2:45 /* camlı kapak camı 4 mm temperli, ÖRNEK */, aluDoor:252.39 /* alüminyum (çerçeveli / çerçevesiz) cam kapağın profili, fitili vb. dahil, KAPAK m² BAŞINA (kapak dış ölçüsü) SATIŞ € (kullanıcı 2026-11-20: maliyet TL, 55,47 TL/€ × 4); cam ayrıca glassM2 × cam m² */, vat:.20,
+  mirrorM2:122.59 /* ayna SATIŞ €/m² (kullanıcı 2026-11-18: maliyet TL/m², 55,47 TL/€ kurla, × 4) */, glassM2:112 /* camlı kapak camı 4 mm temperli SATIŞ €/m² (kullanıcı 2026-12-10; şeffaf ve füme aynı) */, aluDoor:252.39 /* alüminyum (çerçeveli / çerçevesiz) cam kapağın profili, fitili vb. dahil, KAPAK m² BAŞINA (kapak dış ölçüsü) SATIŞ € (kullanıcı 2026-11-20: maliyet TL, 55,47 TL/€ × 4); cam ayrıca glassM2 × cam m² */, vat:.20,
   // AYNA LED (kullanıcı 2026-10-26, satış €): sabit boy Flex LED (cm → €), arka çerçeve çevresine göre bir üst boy; 500 cm üstü 500 + kalan, birden çok parçada çoklayıcı; ayna başına 1 trafo 5 A 12 V
   ledStrip:{75:16.48, 100:20.6, 125:24.76, 150:28.88, 200:33, 250:45.36, 300:57.72, 400:70.12, 500:82.48}, ledSplit:{3:14.84, 6:18.16}, ledDriver:20 /* 5 A 12 V */,
   bandM:{kaplama:1, lam:0.478}, // kenar bandı satış €/m (bant enine göre fark yok); lake kenarları boyalı, bant yok
@@ -3980,7 +3980,7 @@ function openPriceDetail(){
     <div class="price" style="max-width:420px">${p.lines.filter(l => l[1] > 0).map(l => `<span>${l[0]}</span><span>${fmtTL(l[1])}</span>`).join('')}
       <span class="muted">Ara toplam</span><span>${fmtTL(p.sub)}</span><span class="muted">KDV %20</span><span>${fmtTL(p.vat)}</span>
       <span class="tot">Toplam</span><span class="tot v">${fmtTL(p.total)}</span></div>
-    <p class="hint">Fiyatlar satış fiyatıdır (€). Tezgah, porselen eviye ve gider, ayna, cam ve lake boyası henüz örnek; çubuk kulp fiyatı geçici; 0 € görünen kalemlerin fiyatı sonra girilecek.</p>`);
+    <p class="hint">Fiyatlar satış fiyatıdır (€). Lake boyası henüz örnek; çubuk kulp fiyatı geçici; 0 € görünen kalemlerin fiyatı sonra girilecek.</p>`);
 }
 function deleteSelected(){
   if (ui.rightTab === 'ayna' && ui.selMirror){ removeMirror(ui.selMirror); return; }
@@ -4582,7 +4582,7 @@ async function exportCutXlsx(c, title, codes){
     ws.addRow([]); header(ws, ['Malzeme (plaka)', 'Alan m²', 'Parça adedi']);
     const area = {}; cl.rows.forEach(r => { const k = matKey(r); (area[k] = area[k] || {a: 0, n: 0}).a += r.qty*r.L*r.W/1e6; area[k].n += r.qty; });
     Object.entries(area).sort((a, b) => b[1].a - a[1].a).forEach(([k, v]) => { const r = ws.addRow([k, Math.round(v.a*1000)/1000, v.n]); r.getCell(2).numFmt = '0.00'; body(r, 3); });
-    ws.addRow([]); const n = ws.addRow(['Tezgah, porselen eviye ve gider, ayna, cam ve lake boyası fiyatları henüz örnek; çubuk kulp fiyatı geçici; 0 € görünen kalemlerin fiyatı sonra girilecek.']); n.getCell(1).font = {name: FONT, size: 9, italic: true, color: {argb: 'FF666666'}}; }
+    ws.addRow([]); const n = ws.addRow(['Lake boyası fiyatı henüz örnek; çubuk kulp fiyatı geçici; 0 € görünen kalemlerin fiyatı sonra girilecek.']); n.getCell(1).font = {name: FONT, size: 9, italic: true, color: {argb: 'FF666666'}}; }
 
   // ---- 2. PARÇA LİSTESİ (modüle göre, kategori sırasıyla) ----
   { const N = 13, ws = sheet('Parça listesi', [5, 16, 40, 6, 9, 9, 8, 34, 7, 7, 9, 40, 1], 4); titleRows(ws, N - 1, sub);
