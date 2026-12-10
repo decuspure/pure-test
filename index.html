@@ -521,7 +521,8 @@ const hingeYs = (y0, y1, zones = [], shelves = []) => {
 const pairShelves = H => Math.max(1, Math.round(H/300) - 1);
 /* yalnız golalı boy dolaplar: B2 ve iki kapaklı B1 (kulp seçimi yok, yalnız profil rengi); tek kapaklı B1'de gola olamaz */
 /* B2 elcikli (dizilim 'ke'): tutamak tek tip elcik, seçim yok */
-const tallElcik = m => tallPair(m) && layoutOf(m).id === 'ke';
+const elcikLayout = m => !!m && tallPair(m) && layoutOf(m).id === 'ke'; // elcikli B2 dizilimi; kulp elcik / gola / push-open (kullanıcı 2026-12-10)
+const tallElcik = m => elcikLayout(m) && !['kanal', 'push'].includes(m.handle); // elcik yalnız kulp tipi elcikken (golada iki gövde + dikey C, push'ta tek gövde düz kapak)
 const tallGolaOnly = m => isTall(m) && !tallElcik(m) && (tallWash(m) || tallPantry(m)); // YALNIZ GOLA: mekanizmalı modüller (çamaşır: ortada C, kiler: yan L) — push-open yok (kullanıcı 2026-12-10)
 /* boy dolap İÇ ÇEKMECE (golasız boy dolaplar: tek kapaklı B1, elcikli B2): alttan yukarı 0–3 LEGRABOX iç çekmece, her biri M ya da C (m.idr),
    metal ön panel yanlarla aynı yükseklikte, kulpsuz; bölme = ray payı + yan + 24 mm üst boşluk; çekmecelerin üstünde sabit raf, ayarlı raflar kalan yükseklikte */
@@ -1164,13 +1165,13 @@ function normalize(c = cfg){
         if (Tw.Hopts) m.height = near(Tw.Hopts, m.height); else m.height = clamp(Math.round(m.height/100)*100, Tw.Hmin, Tw.Hmax);
         if (Tw.Wopts) m.width = near(Tw.Wopts, +m.width || Tw.W); }
       // tutamak modüle özel; yoksa eski ortak boy dolap ayarından, o da yoksa tezgah altınınkinden. Tek kapakta gola seçilemez
-      if (!HANDLES[m.handle]) m.handle = HANDLES[c.tallHandle] ? c.tallHandle : c.handle;
+      if (!HANDLES[m.handle] && !elcikLayout(m)) m.handle = HANDLES[c.tallHandle] ? c.tallHandle : c.handle;
       if (!HANDLE_COLORS[m.handleColor]) m.handleColor = HANDLE_COLORS[c.tallHandleColor] ? c.tallHandleColor : c.handleColor;
       if (!KANAL_FIN[m.kanalFin]) m.kanalFin = KANAL_FIN[c.tallKanalFin] ? c.tallKanalFin : c.kanalFin;
       if (HANDLE_OFF[m.handle]) m.handle = 'push'; // çubuk kulp şimdilik yok
       if (tallNoGola(m) && m.handle === 'kanal') m.handle = 'push';
       if (tallGolaOnly(m)) m.handle = 'kanal'; // B2 ve iki kapaklı B1 yalnız golalı
-      if (tallElcik(m)){ m.handle = 'elcik'; if (m.elcikSide !== 'L' && m.elcikSide !== 'R') m.elcikSide = 'L'; } // B2 elcikli: tek tip elcik, tek kapakta (sol/sağ)
+      if (elcikLayout(m)){ if (!['kanal', 'push'].includes(m.handle)) m.handle = 'elcik'; if (m.elcikSide !== 'L' && m.elcikSide !== 'R') m.elcikSide = 'L'; } // B2 elcikli: tek tip elcik, tek kapakta (sol/sağ)
       if (layoutOf(m).hMin) m.height = Math.max(m.height, layoutOf(m).hMin); // elcikli B2 120 cm'den başlar
       if (m.hinge !== 'L' && m.hinge !== 'R') m.hinge = 'R';
       if (glassDoor(m)) m.glassFrame = ['alu', 'cam'].includes(m.glassFrame) ? m.glassFrame : 'ahsap'; else delete m.glassFrame; // tek camlı kapaklı B1: çerçeve camlı üst modüldeki gibi
@@ -3644,10 +3645,10 @@ function ptabs(act, cur, items){
   return `<div class="ptabs" role="tablist">${items.map(([k, l, n]) => `<button role="tab" data-act="${act}" data-v="${k}" aria-selected="${cur === k}">${l}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('')}</div>`;
 }
 /* tutamak bölümü: o = cfg (tezgah altı modüller, 'set') ya da boy dolap modülü ('mset', seçili modüle yazar); noGola: tek kapaklı boy dolap */
-function handleSection(c, title, o, kh, ck, fk, noGola){
+function handleSection(c, title, o, kh, ck, fk, noGola, extra = {}){ // extra: başa eklenen seçenekler (ör. elcikli B2'de {elcik: 'Elcik'})
   const h = o[kh], col = o[ck], fin = o[fk], act = o === c ? 'set' : 'mset';
   return `<section><h2 class="sec">${title}</h2>
-      <div class="seg">${Object.entries(HANDLES).filter(([k]) => !HANDLE_OFF[k]).map(([k, v]) => `<button data-act="${act}" data-k="${kh}" data-v="${k}" aria-pressed="${h === k}"${noGola && k === 'kanal' ? ' disabled title="Bu boy dolapta gola olmaz"' : ''}>${v}</button>`).join('')}</div>
+      <div class="seg">${Object.entries(Object.assign({}, extra, HANDLES)).filter(([k]) => !HANDLE_OFF[k]).map(([k, v]) => `<button data-act="${act}" data-k="${kh}" data-v="${k}" aria-pressed="${h === k}"${noGola && k === 'kanal' ? ' disabled title="Bu boy dolapta gola olmaz"' : ''}>${v}</button>`).join('')}</div>
       ${h === 'kanal' ? `<div class="seg" style="margin-top:8px">${Object.entries(KANAL_FIN).map(([k, v]) => `<button data-act="${act}" data-k="${fk}" data-v="${k}" aria-pressed="${fin === k}">${v}</button>`).join('')}</div>
       <div class="swname">${fin === 'front' ? 'Ahşap profil · ' + colorName(c.front.mat, c.front.color) : 'Alüminyum profil · siyah görünür'}</div>` : ''}
       ${h === 'kulp' ? `<div class="sw" style="margin-top:10px">${Object.entries(HANDLE_COLORS).map(([k, v]) => `<button data-act="${act}" data-k="${ck}" data-v="${k}" aria-pressed="${col === k}" title="${v.label}" style="background:linear-gradient(135deg, ${v.hex} 0 45%, #ffffff66 50%, ${v.hex} 55%)"></button>`).join('')}</div>
@@ -3692,7 +3693,8 @@ function renderLeft(){
       ${c.front.style === 'serit' && !frontLocked(c.modules.find(x => x.uid === ui.sel)) ? `<div class="seg" style="margin-top:8px">${Object.entries(STRIP_DIR).map(([k, v]) => `<button data-act="set" data-k="front.stripDir" data-v="${k}" aria-pressed="${c.front.stripDir === k}">${v}</button>`).join('')}</div>` : ''}</section>
     ${(() => { // tutamak seçili modüle göre: boy dolap seçiliyse onunki, değilse tezgah altı modüllerinki
       const sm = c.modules.find(x => x.uid === ui.sel), anyTall = c.modules.some(isTall), anyUp = c.modules.some(isUpper);
-      if (sm && tallElcik(sm)) return `<section><h2 class="sec">Kulp Tipi</h2><div class="swname">Elcik · tek tip</div><p class="hint" style="margin:6px 0 0">Elcikli boy dolapta (B2) elcik tek kapağın birleşim kenarında oyuk; hangi kapakta olacağı Modül panelinden (Sol / Sağ kapakta) seçilir. Kulp tipi seçimi yok.</p></section>`;
+      if (sm && elcikLayout(sm)) return handleSection(c, 'Kulp Tipi', sm, 'handle', 'handleColor', 'kanalFin', false, {elcik: 'Elcik'})
+          + `<p class="hint" style="margin:-6px 0 0">${tallElcik(sm) ? 'Elcik tek kapağın birleşim kenarında oyuk; hangi kapakta olacağı Modül panelinden (Sol / Sağ kapakta) seçilir.' : 'Golada iki gövde, ortada dikey gola (kapak arası 30 mm); push-open\'da tek gövde (kapak arası 3 mm).'}</p>`;
       if (sm && tallGolaOnly(sm)) return `<section><h2 class="sec">Kulp Tipi</h2>
           <div class="seg">${Object.entries(KANAL_FIN).map(([k, v]) => `<button data-act="mset" data-k="kanalFin" data-v="${k}" aria-pressed="${sm.kanalFin === k}">${v}</button>`).join('')}</div>
           <div class="swname">${sm.kanalFin === 'front' ? 'Ahşap profil · ' + colorName(c.front.mat, c.front.color) : 'Alüminyum profil · siyah görünür'}</div>
@@ -4319,7 +4321,7 @@ function onField(e, live){
     cfg.modules.forEach(x => {
       if (!ui.selSet.has(x.uid)) return;
       if (f === 'type') retype(x, t.value, bmx);
-      else x.layout = t.value;
+      else { x.layout = t.value; if (t.value === 'ke') x.handle = 'elcik'; }
     });
     refresh({left:false}); return true;
   }
@@ -4334,6 +4336,7 @@ function onField(e, live){
     const f = t.dataset.m;
     if (f === 'type'){ retype(m, t.value); refresh({left:false}); return true; }
     m[f] = f === 'hidden' || f === 'mirrorDoor' ? t.checked : t.value; // genişlik yukarıda ayrı işlenir
+    if (f === 'layout' && t.value === 'ke') m.handle = 'elcik'; // elcikli dizilime geçince kulp elcikle başlar (sonra Malzeme sekmesinde gola / push-open seçilebilir)
 
     refresh({left:false}); return true;
   }
