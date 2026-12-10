@@ -781,7 +781,7 @@ const STATUSES = [
   {id:'sevk', label:'Sevkiyata hazır'},
   {id:'teslim', label:'Teslim edildi'}
 ];
-/* birim fiyatlar (€, SATIŞ): çoğu gerçek (2026-10-12’den beri); tezgah, entegre eviye ve gider, ayna, cam, lake boyası / işçiliği örnek; çubuk kulp geçici; 0 olanlar sonra girilecek */
+/* birim fiyatlar (€, SATIŞ): çoğu gerçek (2026-10-12’den beri); cam ve lake boyası / işçiliği örnek; çubuk kulp geçici; 0 olanlar sonra girilecek */
 const PRICE = {
   m2:{kaplama19:144, kaplama9:96.68, lam18:37.17, lam9:26.51}, // satış €/m² (kaplama, lam; lam9 = 8 mm plaka); lake m² PRICE.lake bileşenlerinden (lakeM2)
   // LAKE (kullanıcı 2026-10-26): ham MDF + iki yüz × (astar + tiner + boya + boya işçiliği), €/m² (boyalı 1 m² için); boya (renge göre) ve işçilik henüz verilmedi (0)
@@ -794,9 +794,10 @@ const PRICE = {
   // Blum LEGRABOX pure BLUMOTION Carbon black, takım satış € (boy + NL): çekmece (tezgah altı) ve iç çekmece (Gizli Çekmece, boy dolap iç çekmecesi)
   lgb:{M450:264.44, C450:341.08}, lgbInner:{M450:347.68, M300:342.8, C300:419.84},
   topM2:{6:85,30:210,80:420,120:580} /* ESKİ ÖRNEK — porcM2 girilen desende kullanılmaz */, porcM2:{viola:158.64, picasso:158.64, titanium:140.62, crosscut:122.59, forge:140.62, macchia:140.62} /* porselen SATIŞ €/m² desene göre (viola, picasso, titanium, crosscut, forge, macchia; kullanıcı maliyet verecek, × 4) — plaka adedi × plaka m² ile çarpılır */, kontraM2:79.32 /* 12 mm marin huş kontra SATIŞ €/m² (tezgah + hazne gövdesi; kullanıcı 2026-11-18: maliyet TL/m², 55,47 TL/€ kurla, × 4) */,
-  sink:{integrated:195}, // entegre eviye ÖRNEK
+  sink:{integrated:0}, // entegre eviye: işçilik gider tipine göre (drain), porselen ve kontra tezgah satırında (kullanıcı 2026-12-10)
+  topEdge:{silim:270.42, gonye:1698.22}, /* tezgah kenar işçiliği SATIŞ €/m, ÖN KENAR boyu (kullanıcı 2026-12-10: maliyet TL/mt, 55,47 TL/€ × 4): 6 mm tezgahta 12 mm silim, 30 / 80 / 120 mm tezgahta 45° birleşim + alın kalınlaştırma */
   // çanak lavabo satış € (kullanıcı 2026-10-26): Artis tek renk; Antao beyaz (R1) ve mat renkler (RW, AM, R8, R7) ayrı
-  vessel:{std:2218.24, '4A7240':{R1:2554.58, mat:2992.94}, '4A7351':{R1:2754.86, mat:3238.56}, '4A7465':{R1:3008.06, mat:3540.88}}, /* çanak SATIŞ fiyatı (kullanıcı 2026-11-18: listedeki tutarlar maliyetmiş, satış = maliyet × 4; maliyet koda yazılmaz) */ drain:{gizli:50, rampa:44, zarf:68}, // batarya SATILMAZ (kullanıcı 2026-10-26): fiyatta ve listelerde batarya kalemi yok; 3B'de yalnız görsel
+  vessel:{std:2218.24, '4A7240':{R1:2554.58, mat:2992.94}, '4A7351':{R1:2754.86, mat:3238.56}, '4A7465':{R1:3008.06, mat:3540.88}}, /* çanak SATIŞ fiyatı (kullanıcı 2026-11-18: listedeki tutarlar maliyetmiş, satış = maliyet × 4; maliyet koda yazılmaz) */ drain:{gizli:649, rampa:649, zarf:576.89} /* kendinden eviye imalatı SATIŞ €/adet (kullanıcı 2026-12-10: maliyet TL, × 4; gizli = eğimli gizli) */, // batarya SATILMAZ (kullanıcı 2026-10-26): fiyatta ve listelerde batarya kalemi yok; 3B'de yalnız görsel
   mirrorM2:122.59 /* ayna SATIŞ €/m² (kullanıcı 2026-11-18: maliyet TL/m², 55,47 TL/€ kurla, × 4) */, glassM2:45 /* camlı kapak camı 4 mm temperli, ÖRNEK */, aluDoor:252.39 /* alüminyum (çerçeveli / çerçevesiz) cam kapağın profili, fitili vb. dahil, KAPAK m² BAŞINA (kapak dış ölçüsü) SATIŞ € (kullanıcı 2026-11-20: maliyet TL, 55,47 TL/€ × 4); cam ayrıca glassM2 × cam m² */, vat:.20,
   // AYNA LED (kullanıcı 2026-10-26, satış €): sabit boy Flex LED (cm → €), arka çerçeve çevresine göre bir üst boy; 500 cm üstü 500 + kalan, birden çok parçada çoklayıcı; ayna başına 1 trafo 5 A 12 V
   ledStrip:{75:16.48, 100:20.6, 125:24.76, 150:28.88, 200:33, 250:45.36, 300:57.72, 400:70.12, 500:82.48}, ledSplit:{3:14.84, 6:18.16}, ledDriver:20 /* 5 A 12 V */,
@@ -1672,6 +1673,7 @@ function priceOf(c = cfg){
   const kontra = cl.tops.filter(t => t.kontra).reduce((s, t) => s + (t.qty || 1)*t.L*t.W/1e6, 0)*PRICE.kontraM2; // tezgah ve hazne kontra gövdesi (fiyat girilecek)
   const band = Object.values(cl.bands).reduce((s, b) => s + b.m*(PRICE.bandM[b.mat] || 0), 0);
   const bandLab = Object.values(cl.bands).reduce((s, b) => s + b.m, 0)*PRICE.bandLabor;
+  const edge = topRuns(c, mx).reduce((a, r) => a + r.L, 0)/1000*(topT(c) > 6 ? PRICE.topEdge.gonye : PRICE.topEdge.silim); // ön kenar metresi
   const sinks = c.sinks.reduce((s,k) => s + (k.type === 'integrated' ? PRICE.sink.integrated + PRICE.drain[k.drain] : vesselPrice(k)), 0);
   const mirrors = c.mirrors.reduce((s, m) => s + mirrorParts(m).price, 0); // cam + 18 mm ham MDF arka + 45° karkas + LED (üretim çizimi 2026-11-19)
   const lines = [
@@ -1682,7 +1684,8 @@ function priceOf(c = cfg){
     ['Kenar bandı işçiliği', bandLab],
     ['Çekmece sistemleri ve işçilik', hwSum],
     ['Organizerler', org],
-    ['Porselen tezgah', top + kontra], // kontra gövde (tezgah + hazne kutusu) tezgah fiyatına dahil (kullanıcı 2026-11-18)
+    ['Porselen tezgah', top + kontra],
+    ['Tezgah kenar işçiliği', edge], // ön kenar: 6 mm silim, kalında 45° birleşim (kullanıcı 2026-12-10)
     ['Lavabolar ve gider', sinks],
     ['Aynalar', mirrors]
   ];
