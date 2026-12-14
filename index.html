@@ -1406,7 +1406,7 @@ function cutList(c = cfg){
       const bs = r.k, gal = IDR[bs].gallery;
       push(`İç çekmece tabanı ${k+1}`, mod, 1, LW - 35, idrNL(m, c) - 40, T, bName, bKey, `LEGRABOX tabanı (iç çekmece ${bs})`);
       push(`İç çekmece arkalığı ${k+1}`, mod, 1, LW - 38, r.bh, T, bName, bKey, `LEGRABOX ahşap arkalık (${bs})`); // 3B ile aynı (tallInterior)
-      hw.push({item:`İç çekmece ${k+1} · Blum LEGRABOX pure iç çekmece ${bs} (çekmece yüksekliği ${String(r.fh).replace('.', ',')} mm: metal iç ön panel ray altından ${gal ? 'galeri rayı' : 'yan'} üstüne, altta ve üstte sıfır; M yan${gal ? ' + galeri rayı' : ''}, kulpsuz; dolapta ${IDR[bs].space} mm) · NL ${idrNL(m, c)} · ${LGB.color} · tam açılım, BLUMOTION · ${idrSetback(m, c) ? `gola tarafında gola derinliği kadar (${idrSetback(m, c)} mm) geride` : "gövde önüne kadar"}, menteşeler çekmece aralarında`, mod, qty:1, price:PRICE.lgbInner[bs + idrNL(m, c)] ?? 0});
+      hw.push({item:`İç çekmece ${k+1} · Blum LEGRABOX pure iç çekmece ${bs} (çekmece yüksekliği ${String(r.fh).replace('.', ',')} mm: metal iç ön panel ray altından ${gal ? 'galeri rayı' : 'yan'} üstüne, altta ve üstte sıfır; M yan${gal ? ' + galeri rayı' : ''}, kulpsuz; dolapta ${IDR[bs].space} mm) · NL ${idrNL(m, c)} · ${LGB.color} · tam açılım, BLUMOTION · ${idrSetback(m, c) ? `gola tarafında ${idrSetback(m, c)} mm geride (gola profili)` : "gövde önüne kadar"}, menteşeler çekmece aralarında`, mod, qty:1, price:PRICE.lgbInner[bs + idrNL(m, c)] ?? 0});
     });
     return nSh;
   };
@@ -1924,8 +1924,9 @@ function golaProf(parent, mat, S, t, lo, hi, z0, z1, L, ea, c){
    Alüminyum DOLU KESİT: kanat (bacak) 6 mm, sırt 10 mm, aradaki oyuk yuvarlak köşeli (r 8). lo / hi: a = 0 / a = S ucunda bacak; z1 ön, sırtın arkası z1 − derinlik */
 const TG_C = 66, TG_L = 48, tgD = fin => fin === 'front' ? 40 : 21, TG_LEG = 6, TG_BACK = 10, TG_R = 8;
 // İÇ ÇEKMECE GOLALI B1'DE (kullanıcı 2026-12-14 "gola ekleyince çekmece ekleyemiyorum" → onay): yan L golada çekmeceler gola derinliği kadar geride (golanın bacağına çarpmasın), sığan LEGRABOX boyu 300 ya da 270; sığmazsa (ör. ahşap gola + 35 cm) iç çekmece yok
-function idrSetback(m, c = cfg){ return sideGola(m, c) ? tgD(m.kanalFin) : 0; }
-function idrNL(m, c = cfg){ const a = modD(m) - matT(c.front.mat) - TALL_BACK_IN - 2 - idrSetback(m, c); return a >= 300 ? 300 : a >= 270 ? 270 : 0; }
+function idrAvail(m, c = cfg){ return modD(m) - matT(c.front.mat) - TALL_BACK_IN - 2; } // arkalık önünden gövde önüne (2 mm pay) iç çekmeceye kalan derinlik
+function idrSetback(m, c = cfg){ if (!sideGola(m, c)) return 0; const g = tgD(m.kanalFin), a = idrAvail(m, c); return a - g >= 270 ? g : Math.max(0, a - 270); } // AHŞAP GOLA 35 cm (kullanıcı 2026-12-14 "ahşaba da ekle"): 40 mm geri çekilince NL 270 sığmıyor → çekmece 34–35 mm geride, rayın önü ahşap gola bacağına (yan dikmenin iç yüzüyle hemyüz) ~5 mm biner
+function idrNL(m, c = cfg){ const a = idrAvail(m, c) - idrSetback(m, c); return a >= 300 ? 300 : a >= 270 ? 270 : 0; }
 const tgBackT = () => cfg.front.mat === 'kaplama' ? 19 : 18; // ahşap boy golasında sırt (duvara paralel) kalınlığı
 const tgWoodTxt = () => `ahşap, sırt ${tgBackT()} mm + kanat ${golaWT('front')} mm ${cfg.front.mat === 'kaplama' ? 'kaplama' : 'lake'}`;
 function tallGola(parent, mat, fin, S, lo, hi, z1, L, ea, c){
@@ -3903,7 +3904,7 @@ function renderRight(){
         + (Tt.wash ? `<p class="hint" style="margin:-4px 0 10px">Derinlik ${String(Tt.D/10).replace(".", ",")} cm (sabit) · Vauth-Sagel ENVI Space XX Pro ${WASH[washModel(m.width)].name.replace('RAYLI ÇAMAŞIR SEPETİ ', '').toLowerCase()} (${WASH[washModel(m.width)].code})${m.width > washModel(m.width) + 20 ? ` · iki yanda ${(m.width - washModel(m.width))/2} mm dolgu` : ''}</p>` : '')
         : Tt.Wmin === Tt.Wmax ? `<p class="hint" style="margin:0 0 10px">Genişlik ${Tt.W/10} cm · derinlik ${String(Tt.D/10).replace(".", ",")} cm${Tt.Hmin === Tt.Hmax ? ` · yükseklik ${Tt.H/10} cm` : ''} (sabit)${Tt.pantry ? ` · Vauth-Sagel VS TAL Gate ${Tt.tg.set}, ${Tt.trays} Planero sepet` : ''}</p>` : wField('m-width', 'm', m.width, Tt.Wmin, Tt.Wmax, Tt.Wstep || W_STEP) + (tallDepthAdj(m) // derinlik ayarlı (kullanıcı 2026-10-22): mekanizmasız boy dolapta 20–60 cm
           ? `<div class="field"><label for="m-depth">Derinlik <output>${modD(m)} mm</output></label><input type="range" id="m-depth" min="${TALL_DMIN}" max="${TALL_DMAX}" step="${TALL_DSTEP}" value="${modD(m)}" data-m="depth"></div>`
-            + (tallOne(m) || tallElcik(m) ? `<p class="hint" style="margin:-6px 0 10px">İç çekmece en az ${IDR_MIN_D/10} cm derinlikte konur${sideGola(m) ? " (golalıda çekmeceler gola kadar geride: alüminyum golada 35 cm, ahşap golada 40 cm)" : ""}.</p>` : '')
+            + (tallOne(m) || tallElcik(m) ? `<p class="hint" style="margin:-6px 0 10px">İç çekmece en az ${IDR_MIN_D/10} cm derinlikte konur${sideGola(m) ? " (golalıda çekmeceler gola profilinin gerisinde, LEGRABOX NL " + idrNL(m) + ")" : ""}.</p>` : '')
           : `<p class="hint" style="margin:-6px 0 10px">Derinlik sabit ${String(Tt.D/10).replace('.', ',')} cm</p>`)}
       ${sideGola(m) ? `<p class="hint" style="margin:-4px 0 10px">Gola modülün ${m.hinge === 'L' ? 'sağ' : 'sol'} yanından ${J_GAP/10} cm dışa taşar (el payı) · dolabın kapladığı genişlik ${(m.width + J_GAP)/10} cm${msT(m, m.hinge === 'L' ? 'right' : 'left') ? ' + kapama' : ''}</p>` : ''}
       ${Tt.Hopts ? `<div class="field"><label for="m-height">Yükseklik <output>${m.height} mm</output></label><input type="range" id="m-height" min="${Tt.Hmin}" max="${Tt.Hmax}" step="50" value="${m.height}" data-m="height"></div>` // sürgü; normalize izinli değerlere (Hopts) çeker
