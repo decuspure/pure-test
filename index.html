@@ -480,7 +480,8 @@ const LAYOUTS = {
       {id:'k2g', name:'Cam kapaklı iki kapak', parts:[], doors:true, glass:true}], // İKİ CAMLI KAPAK (kullanıcı 2026-12-14): iki kapaklı B1 (k2) gibi üst + alt kapak, arada gola (C) ya da push-open; iki kapak da camlı, cam raflar, derinlik 35 cm sabit, iç çekmece yok // TEK CAMLI KAPAK (kullanıcı 2026-12-10): 30–50 cm, 120–180 cm, derinlik 35 cm SABİT; çerçeve camlı üst modüldeki gibi (ahşap 5 cm / alüminyum / çerçevesiz); iç çekmece yok
   b2:[{id:'kc', name:'Çift kapak', parts:[], doors:true}, // iki gövde, yan yana iki boy kapak, ortada dikey gola (kapak arası 30 mm)
       {id:'kcg', name:'Cam kapaklı boy modül', parts:[], doors:true, hMin:1200, glass:true}], // CAM KAPAKLI İKİ KAPAK (kullanıcı 2026-12-10): B1 cam kapaklının iki kapaklısı — TEK gövde, yan yana iki camlı kapak (sol soldan, sağ sağdan menteşeli, arası 3 mm), push-open, cam raflar, derinlik 35 cm sabit, 120–180 cm
-  b2b:[{id:'kb', name:'Bazalı iki kapak', parts:[], doors:true}], // B2 bazalı: iki gövde, yan yana iki kapak; gola (ortada dikey C) ya da push-open — Malzeme sekmesinde
+  b2b:[{id:'kb', name:'Bazalı iki kapak', parts:[], doors:true},
+       {id:'kbg', name:'Bazalı cam kapaklı', parts:[], doors:true, glass:true}], // BAZALI CAM KAPAKLI (kullanıcı 2026-12-14): bazalı B2 gibi, iki camlı kapak, cam raflar; gola (iki gövde) ya da push-open (tek gövde) // B2 bazalı: iki gövde, yan yana iki kapak; gola (ortada dikey C) ya da push-open — Malzeme sekmesinde
   b1k150:[{id:'kg', name:'Kiler · 4 sepet', parts:[], doors:true}], // B1 Kiler: tek kapak, içinde VS TAL Gate Planero
   b1k175:[{id:'kg', name:'Kiler · 5 sepet', parts:[], doors:true}],
   b1w:[{id:'kw', name:'Çamaşır sepetli', parts:[], doors:true}], // alt: çamaşır sepeti çekmecesi, üst: raflı kapak, arada gola
@@ -529,12 +530,12 @@ const tallGolaOnly = m => isTall(m) && !tallElcik(m) && (tallWash(m) || tallPant
    metal ön panel yanlarla aynı yükseklikte, kulpsuz; bölme = ray payı + yan + 24 mm üst boşluk; çekmecelerin üstünde sabit raf, ayarlı raflar kalan yükseklikte */
 // iç çekmece ön panelleri arası 5 cm (kullanıcı isteği). NL 300 (kullanıcı 2026-10-12): çekmece kapaktan geride değil, gövde önüne kadar oturur
 // (35 cm boy dolapta gövde içi 331–332 − arkalık 25 − 2 = 304–305 ≥ NL 300; Blum LT min = NL + 3); menteşeler çekmece aralarındaki boşluklara gelir (hingeYs)
-const IDR_MAX = 3, IDR_NL = 300, IDR_GAP = 50;
+const IDR_MAX = 3, IDR_GAP = 50;
 /* Blum LEGRABOX iç çekmece (blum.com ürün gamı + iç ön panel verileri): YANLAR HER İKİSİNDE M (90,5);
    M: kapalı metal iç ön panel 98 mm, dolapta 109 mm yer; C: yüksek metal iç ön panel 185 mm + yanlarda üstte GALERİ RAYI (önden arkaya), dolapta 191 mm yer */
 // ön panel yüksekliği Blum'daki 98 / 185 değil: kullanıcı isteğiyle yan / galeri rayıyla SIFIR (tallInterior); space Blum'un dolapta istediği yer
 const IDR = {M: {space: 109, gallery: false}, C: {space: 191, gallery: true}};
-const tallIdrOK = m => isTall(m) && ((tallOne(m) && m.handle !== 'kanal') || tallElcik(m)) && !tallPantry(m) && !glassDoor(m) && modD(m) >= IDR_MIN_D; // camlı kapakta iç çekmece yok // kilerde iç çekmece yok (VS TAL Gate); 35 cm'den sığ dolapta sığmaz
+const tallIdrOK = m => isTall(m) && (tallOne(m) || tallElcik(m)) && !tallPantry(m) && !glassDoor(m) && idrNL(m) > 0; // camlı kapakta iç çekmece yok // kilerde iç çekmece yok (VS TAL Gate); 35 cm'den sığ dolapta sığmaz
 const tallIdr = m => tallIdrOK(m) && Array.isArray(m.idr) ? m.idr : [];
 // İÇ ÇEKMECELİ KAPAKTA BLUM 155° SIFIR TAŞMALI MENTEŞE (kullanıcı 2026-10-20 "robot menteşe"; CLIP top BLUMOTION 71B7550): kapak dolap ağzına girmez, çekmeceler kapağa çarpmaz
 const hinge155 = m => tallIdr(m).length > 0;
@@ -576,7 +577,7 @@ function tallInterior(m, c = cfg){
 const tallHandleOf = (m, c = cfg) => tallElcik(m) ? 'elcik' : tallGolaOnly(m) ? 'kanal' : tallNoGola(m) && m.handle === 'kanal' ? 'push' : (m.handle || c.handle); // boy dolapta tutamak modüle özel (m.handle)
 const sideGola = (m, c = cfg) => isTall(m) && tallOne(m) && !tallNoGola(m) && tallHandleOf(m, c) === 'kanal'; // TEK KAPAKLI B1 YAN GOLA (kullanıcı 2026-12-10): açılış tarafındaki (menteşenin karşısı) yan panelde boy boyunca dikey J profil, kapak o taraftan J_GAP (30) geride; menteşe yönü değişince gola da yer değiştirir
 const moveOff = (c, i, d) => { const j = i + d; return j < 0 || j >= c.modules.length || isUpper(c.modules[i]) || isUpper(c.modules[j]); }; // Sola / Sağa pasif: dizilimin ucu ya da üst modül (boy dolap araya girebilir; tam tarama 2026-11-10)
-const partsTxt = (L, sep = ' · ') => L.doors ? (L.id === 'u1' ? 'tek kapak · raflı' : L.id === 'u1g' ? 'camlı kapak · 5 cm çerçeve · raflı' : L.id === 'u2g' ? 'sol · sağ camlı kapak · 5 cm çerçeve · raflı' : L.id === 'u2' ? 'sol · sağ kapak · raflı' : L.id === 'k1g' ? 'tek cam kapak · cam raflı' : L.id === 'k2g' ? 'üst · alt cam kapak · cam raflı' : L.id === 'k1' ? 'tek boy kapak' : L.id === 'kg' ? 'tek kapak · VS TAL Gate Planero' : L.id === 'kw' ? 'çamaşır sepeti · gola · raflı kapak' : L.id === 'kc' ? 'sol · sağ kapak · gola, push-open ya da elcik' : L.id === 'kcg' ? 'sol · sağ cam kapak · cam raflı' : L.id === 'kb' ? 'sol · sağ kapak · 8 cm baza · gola / push' : L.id === 'ke' ? 'sol · sağ kapak · elcik' : 'üst · alt kapak') : L.parts.map(p => p === 'R' ? 'alt' : p === 'E' ? 'eşit' : p).join(sep);
+const partsTxt = (L, sep = ' · ') => L.doors ? (L.id === 'u1' ? 'tek kapak · raflı' : L.id === 'u1g' ? 'camlı kapak · 5 cm çerçeve · raflı' : L.id === 'u2g' ? 'sol · sağ camlı kapak · 5 cm çerçeve · raflı' : L.id === 'u2' ? 'sol · sağ kapak · raflı' : L.id === 'k1g' ? 'tek cam kapak · cam raflı' : L.id === 'k2g' ? 'üst · alt cam kapak · cam raflı' : L.id === 'k1' ? 'tek boy kapak' : L.id === 'kg' ? 'tek kapak · VS TAL Gate Planero' : L.id === 'kw' ? 'çamaşır sepeti · gola · raflı kapak' : L.id === 'kc' ? 'sol · sağ kapak · gola, push-open ya da elcik' : L.id === 'kcg' ? 'sol · sağ cam kapak · cam raflı' : L.id === 'kbg' ? 'sol · sağ cam kapak · cam raflı · 8 cm baza' : L.id === 'kb' ? 'sol · sağ kapak · 8 cm baza · gola / push' : L.id === 'ke' ? 'sol · sağ kapak · elcik' : 'üst · alt kapak') : L.parts.map(p => p === 'R' ? 'alt' : p === 'E' ? 'eşit' : p).join(sep);
 /* eski tipler (Askı 30/45/60): askı kalır — 1 çekmece C1, 2+ çekmece C2-60; eski bazalı 'Boy' (floor) C3-85 */
 const OLD_PARTS = {w30:{'1':1,'2':2}, w45:{'1':1,'2':2,'3':3,'2d':2}, w60:{'1':1,'2':2,'3':3,'4':4,'3d':3,'2d':2}};
 function migrateTypes(c){
@@ -1403,9 +1404,9 @@ function cutList(c = cfg){
     push('İç çekmece üstü sabit raf', mod, 1, LW, cdt - TALL_BACK(c) - 20, T, bName, bKey, `${ti.rows.length} iç çekmecenin üstünde`);
     ti.rows.forEach((r, k) => {
       const bs = r.k, gal = IDR[bs].gallery;
-      push(`İç çekmece tabanı ${k+1}`, mod, 1, LW - 35, IDR_NL - 40, T, bName, bKey, `LEGRABOX tabanı (iç çekmece ${bs})`);
+      push(`İç çekmece tabanı ${k+1}`, mod, 1, LW - 35, idrNL(m, c) - 40, T, bName, bKey, `LEGRABOX tabanı (iç çekmece ${bs})`);
       push(`İç çekmece arkalığı ${k+1}`, mod, 1, LW - 38, r.bh, T, bName, bKey, `LEGRABOX ahşap arkalık (${bs})`); // 3B ile aynı (tallInterior)
-      hw.push({item:`İç çekmece ${k+1} · Blum LEGRABOX pure iç çekmece ${bs} (çekmece yüksekliği ${String(r.fh).replace('.', ',')} mm: metal iç ön panel ray altından ${gal ? 'galeri rayı' : 'yan'} üstüne, altta ve üstte sıfır; M yan${gal ? ' + galeri rayı' : ''}, kulpsuz; dolapta ${IDR[bs].space} mm) · NL ${IDR_NL} · ${LGB.color} · tam açılım, BLUMOTION · gövde önüne kadar, menteşeler çekmece aralarında`, mod, qty:1, price:PRICE.lgbInner[bs + IDR_NL] ?? 0});
+      hw.push({item:`İç çekmece ${k+1} · Blum LEGRABOX pure iç çekmece ${bs} (çekmece yüksekliği ${String(r.fh).replace('.', ',')} mm: metal iç ön panel ray altından ${gal ? 'galeri rayı' : 'yan'} üstüne, altta ve üstte sıfır; M yan${gal ? ' + galeri rayı' : ''}, kulpsuz; dolapta ${IDR[bs].space} mm) · NL ${idrNL(m, c)} · ${LGB.color} · tam açılım, BLUMOTION · ${idrSetback(m, c) ? `gola tarafında gola derinliği kadar (${idrSetback(m, c)} mm) geride` : "gövde önüne kadar"}, menteşeler çekmece aralarında`, mod, qty:1, price:PRICE.lgbInner[bs + idrNL(m, c)] ?? 0});
     });
     return nSh;
   };
@@ -1463,14 +1464,14 @@ function cutList(c = cfg){
     }
     if (isTall(m) && tallPair(m) && glassDoor(m) && pairOneBody(m, c)){ // B2 CAM KAPAKLI (push-open; golada iki gövde, aşağıdaki dal) (kullanıcı 2026-12-10): TEK gövde, yan yana iki camlı kapak (sol / sağ menteşe, arası 3 mm), cam raflar, push-open
       const Dt = modD(m), cdt = Dt - fT, nSh = tallIdrParts(m, mod, W, cdt), dH = H - 3, DW = (doorFit(m).dw - 3)/2;
-      push('Yan dikme', mod, 2, H, cdt, T, bName, bKey, 'Boy dolap (cam kapaklı, tek gövde)' + bGrainV);
+      push('Yan dikme', mod, 2, H, cdt, T, bName, bKey, 'Boy dolap (cam kapaklı, tek gövde)' + (tallBase(m) ? ` · ${plinthOf(m)} mm bazanın üstünde (gövde ${H} + baza ${plinthOf(m)} = ${H + plinthOf(m)} mm)` : '') + bGrainV);
       push('Alt tabla', mod, 1, W - 2*T, cdt, T, bName, bKey);
       push('Üst tabla', mod, 1, W - 2*T, cdt - TALL_BACK_IN, T, bName, bKey, 'Arkalığın önünde biter (arkalık yukarıdan kanala sürülür)');
       push('Arkalık', mod, 1, W - 2*T + 10, H - T, backT(c.body.mat), bBack, b9, `Yan dikmelerde kanala, ön yüzü arka kenardan ${TALL_BACK_IN} mm içeride · alt tablanın üstünden en üste kadar, yukarıdan sürülür`);
       glassDoorRows(m, mod, DW, dH, ['sol', 'sağ'], true);
       hw.push({item:`${hingeName(m)} · sol`, mod, qty:hingeN(dH), price:hingePrice(m)});
       hw.push({item:`${hingeName(m)} · sağ`, mod, qty:hingeN(dH), price:hingePrice(m)});
-      hw.push({item:'Gizli askı mekanizması', mod, qty:2, price:0});
+      hw.push(tallBase(m) ? {item:'Ayarlı baza ayağı', mod, qty:4, price:PRICE.plinth} : {item:'Gizli askı mekanizması', mod, qty:2, price:0}); // bazalı cam kapaklı (push): tek gövde, 4 ayak
       if (nSh) hw.push({item:'Raf pimi', mod, qty:4*nSh, price:PRICE.pin});
       if (tallHandleOf(m, c) === 'push') hw.push({item:'Blum TIP-ON (kapak, push-open)', mod, qty:2, price:PRICE.tipOn});
       return;
@@ -1922,6 +1923,9 @@ function golaProf(parent, mat, S, t, lo, hi, z0, z1, L, ea, c){
 /* BOY DOLAP GOLASI (kullanıcının teknik çizimi 2026-12-11): C 66, L 48 mm geniş; derinlik alüminyumda 21, ahşapta 40 (9 / 8 mm plakadan).
    Alüminyum DOLU KESİT: kanat (bacak) 6 mm, sırt 10 mm, aradaki oyuk yuvarlak köşeli (r 8). lo / hi: a = 0 / a = S ucunda bacak; z1 ön, sırtın arkası z1 − derinlik */
 const TG_C = 66, TG_L = 48, tgD = fin => fin === 'front' ? 40 : 21, TG_LEG = 6, TG_BACK = 10, TG_R = 8;
+// İÇ ÇEKMECE GOLALI B1'DE (kullanıcı 2026-12-14 "gola ekleyince çekmece ekleyemiyorum" → onay): yan L golada çekmeceler gola derinliği kadar geride (golanın bacağına çarpmasın), sığan LEGRABOX boyu 300 ya da 270; sığmazsa (ör. ahşap gola + 35 cm) iç çekmece yok
+function idrSetback(m, c = cfg){ return sideGola(m, c) ? tgD(m.kanalFin) : 0; }
+function idrNL(m, c = cfg){ const a = modD(m) - matT(c.front.mat) - TALL_BACK_IN - 2 - idrSetback(m, c); return a >= 300 ? 300 : a >= 270 ? 270 : 0; }
 const tgBackT = () => cfg.front.mat === 'kaplama' ? 19 : 18; // ahşap boy golasında sırt (duvara paralel) kalınlığı
 const tgWoodTxt = () => `ahşap, sırt ${tgBackT()} mm + kanat ${golaWT('front')} mm ${cfg.front.mat === 'kaplama' ? 'kaplama' : 'lake'}`;
 function tallGola(parent, mat, fin, S, lo, hi, z1, L, ea, c){
@@ -2774,7 +2778,7 @@ function buildTall(m, x0, idx, mx){
     else ti.adj.forEach(ay => box(W - 2*T - 2, T, adjD, bm, cx, bottomY + ay, TALL_BACK(c) + adjD/2, g)); // ayarlı raflar: net aralar eşit
     // iç çekmece: LEGRABOX, NL 300, yanlar M; metal iç ön panel anma yüksekliğinde (M 90,5, C 177; kulpsuz, rayı örter);
     // C'de arkalık C yüksekliğinde ve yanların üstünde önden arkaya galeri rayı (Blum "front piece with gallery"). Kapaklar ~70° açılınca kayar, kapanırken önce çekmeceler girer
-    const z1 = cd - 2, z0 = z1 - IDR_NL, BT = matT(c.body.mat), S = LGB.side; // gövde önüne kadar (kapaktan geride değil); arka ucu arkalığın önünde
+    const z1 = cd - 2 - idrSetback(m, c), z0 = z1 - idrNL(m, c), BT = matT(c.body.mat), S = LGB.side; // gövde önüne kadar (kapaktan geride değil); arka ucu arkalığın önünde
     ti.rows.forEach((r, k) => {
       const ig = new THREE.Group(), yb = bottomY + r.yb, dist = 230 - k*20, gal = IDR[r.k].gallery, bh = r.bh; g.add(ig);
       drawerBox(ig, {x0: x0 + T + 13, x1: x0 + W - T - 13, yb, hb: r.sh, lgb: ['M', r.sh], bh, z0, z1}); // yan rayın üstünde, ön panelle (anma ölçüsü) sıfır
@@ -3623,8 +3627,8 @@ function layoutSVG(type, L){
   }
   if (T.tall){ // boy dolap: dar uzun gövde, iki kapak (arada gola) ya da tek kapak
     const tw = 26, th = 96, tx = (86 - tw)/2, ty = 4, sy = ty + th*(1 - TALL_SPLIT);
-    if (L.id === 'kcg'){ const pw = 46, px = (86 - pw)/2, h2 = 84, d2 = pw/2 - 1; // B2 cam kapaklı: yan yana iki camlı kapak, arkada cam raflar
-      return `<svg viewBox="0 0 86 ${y0 + 86*k}" aria-hidden="true">${[px, px + pw/2 + 1].map(x => `<rect x="${x}" y="${ty}" width="${d2}" height="${h2}" rx="1" fill="var(--raise)" stroke="var(--ink)"/><rect x="${x + 3}" y="${ty + 3}" width="${d2 - 6}" height="${h2 - 6}" fill="none" stroke="var(--ink)" stroke-width=".8" opacity=".6"/>`).join('')}${[.25, .5, .75].map(f => `<line x1="${px + 3}" y1="${ty + h2*f}" x2="${px + pw - 3}" y2="${ty + h2*f}" stroke="var(--ink)" stroke-width=".6" opacity=".35"/>`).join('')}</svg>`; }
+    if (L.id === 'kcg' || L.id === 'kbg'){ const pw = 46, px = (86 - pw)/2, h2 = L.id === 'kbg' ? 80 : 84, d2 = pw/2 - 1; // B2 cam kapaklı: yan yana iki camlı kapak, arkada cam raflar (bazalıda altta baza)
+      return `<svg viewBox="0 0 86 ${y0 + 86*k}" aria-hidden="true">${L.id === 'kbg' ? `<rect x="${px + 3}" y="${ty + h2 + 1}" width="${pw - 6}" height="5" fill="var(--muted)" opacity=".7"/>` : ''}${[px, px + pw/2 + 1].map(x => `<rect x="${x}" y="${ty}" width="${d2}" height="${h2}" rx="1" fill="var(--raise)" stroke="var(--ink)"/><rect x="${x + 3}" y="${ty + 3}" width="${d2 - 6}" height="${h2 - 6}" fill="none" stroke="var(--ink)" stroke-width=".8" opacity=".6"/>`).join('')}${[.25, .5, .75].map(f => `<line x1="${px + 3}" y1="${ty + h2*f}" x2="${px + pw - 3}" y2="${ty + h2*f}" stroke="var(--ink)" stroke-width=".6" opacity=".35"/>`).join('')}</svg>`; }
     if (L.id === 'kc' || L.id === 'kb'){ const pw = 46, px = (86 - pw)/2, h2 = 84; // B2: daha geniş gövde, yan yana iki kapak; ortada gola çizgisi ya da kapak kenarlarında elcik
       return `<svg viewBox="0 0 86 ${y0 + 86*k}" aria-hidden="true"><rect x="${px}" y="${ty}" width="${pw/2 - 1}" height="${h2}" rx="1" fill="var(--raise)" stroke="var(--ink)"/><rect x="${px + pw/2 + 1}" y="${ty}" width="${pw/2 - 1}" height="${h2}" rx="1" fill="var(--raise)" stroke="var(--ink)"/>${L.id === 'ke' ? `<rect x="43" y="${ty + h2*.55 - 6}" width="4" height="12" fill="var(--muted)"/>` : `<line x1="43" x2="43" y1="${ty}" y2="${ty + h2}" stroke="var(--muted)" stroke-width="2.4"/>`}</svg>`; }
     if (L.id === 'kw'){ const kw = 32, kx = (86 - kw)/2, sp = ty + th*.55; // B1 Çamaşır: üstte raflı kapak, arada gola, altta sepet çekmecesi (sepet simgesi)
@@ -3892,14 +3896,14 @@ function renderRight(){
     else if (isTall(m)){
       const {H, bottomY} = moduleDims(m), Tt = TYPES[m.type];
       body = `<div class="row sp"><h3 class="ttl">M${i+1} · ${Tt.label}</h3><span class="tag">${m.width/10}×${H/10}×${String(modD(m)/10).replace(".", ",")}</span></div>
-      <p class="hint" style="margin:-8px 0 0">${tallPair(m) ? (tallBase(m) ? 'Bazalı (' + plinthOf(m)/10 + ' cm baza), ' + (tallElcik(m) ? 'tek gövde, ' + (m.elcikSide === 'R' ? 'sağ' : 'sol') + ' kapakta elcik' : tallHandleOf(m) === 'kanal' ? 'iki gövde, ortada dikey gola' : 'tek gövde, push-open') + ' · kulp tipi Malzeme sekmesinde' : glassDoor(m) ? 'Cam kapaklı boy modül, iki kapak, cam raflı' + (glassFlush(m) ? ', çerçevesiz cam' : aluGlass(m) ? ', alüminyum çerçeve' : ', ahşap çerçeve') + ' · ' + (tallHandleOf(m) === 'kanal' ? 'iki gövde, ortada dikey gola' : 'tek gövde, push-open') + ' · çerçeve ve kulp tipi Malzeme sekmesinde' : tallElcik(m) ? 'Elcikli, ' + (m.elcikSide === 'R' ? 'sağ' : 'sol') + ' kapakta elcik' : (tallHandleOf(m) === 'kanal' ? 'İki gövde, ortada dikey gola' : 'Tek gövde, push-open') + ' · kulp tipi Malzeme sekmesinde') : tallWash(m) ? 'Altta çamaşır sepeti, üstte raflı kapak' : tallPantry(m) ? 'VS TAL Gate kiler, ' + TYPES[m.type].trays + ' sepet' : glassDoor(m) ? 'Cam kapaklı boy modül, ' + (tallOne(m) ? '' : 'iki kapak, ') + 'cam raflı' + (glassFlush(m) ? ', çerçevesiz cam' : aluGlass(m) ? ', alüminyum çerçeve' : ', ahşap çerçeve') + ' · çerçeve Malzeme sekmesinde' : tallOne(m) ? 'Tek kapak' : 'İki kapak' + (m.handle === 'kanal' ? ', arada gola' : '')}</p>
+      <p class="hint" style="margin:-8px 0 0">${tallPair(m) ? (tallBase(m) ? 'Bazalı (' + plinthOf(m)/10 + ' cm baza), ' + (glassDoor(m) ? 'cam kapaklı, cam raflı' + (glassFlush(m) ? ', çerçevesiz cam' : aluGlass(m) ? ', alüminyum çerçeve' : ', ahşap çerçeve') + ', ' : '') + (tallElcik(m) ? 'tek gövde, ' + (m.elcikSide === 'R' ? 'sağ' : 'sol') + ' kapakta elcik' : tallHandleOf(m) === 'kanal' ? 'iki gövde, ortada dikey gola' : 'tek gövde, push-open') + ' · kulp tipi Malzeme sekmesinde' : glassDoor(m) ? 'Cam kapaklı boy modül, iki kapak, cam raflı' + (glassFlush(m) ? ', çerçevesiz cam' : aluGlass(m) ? ', alüminyum çerçeve' : ', ahşap çerçeve') + ' · ' + (tallHandleOf(m) === 'kanal' ? 'iki gövde, ortada dikey gola' : 'tek gövde, push-open') + ' · çerçeve ve kulp tipi Malzeme sekmesinde' : tallElcik(m) ? 'Elcikli, ' + (m.elcikSide === 'R' ? 'sağ' : 'sol') + ' kapakta elcik' : (tallHandleOf(m) === 'kanal' ? 'İki gövde, ortada dikey gola' : 'Tek gövde, push-open') + ' · kulp tipi Malzeme sekmesinde') : tallWash(m) ? 'Altta çamaşır sepeti, üstte raflı kapak' : tallPantry(m) ? 'VS TAL Gate kiler, ' + TYPES[m.type].trays + ' sepet' : glassDoor(m) ? 'Cam kapaklı boy modül, ' + (tallOne(m) ? '' : 'iki kapak, ') + 'cam raflı' + (glassFlush(m) ? ', çerçevesiz cam' : aluGlass(m) ? ', alüminyum çerçeve' : ', ahşap çerçeve') + ' · çerçeve Malzeme sekmesinde' : tallOne(m) ? 'Tek kapak' : 'İki kapak' + (m.handle === 'kanal' ? ', arada gola' : '')}</p>
       <div>
       <div class="field"><label for="m-type">Modül</label><select id="m-type" data-m="type">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}" ${m.type === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>
       ${Tt.Wopts ? `<div class="lbl" style="margin-bottom:6px">Genişlik</div><div class="seg" style="margin-bottom:10px">${Tt.Wopts.map(v => `<button data-act="mset" data-k="width" data-v="${v}" aria-pressed="${m.width === v}">${v/10} cm</button>`).join('')}</div>`
         + (Tt.wash ? `<p class="hint" style="margin:-4px 0 10px">Derinlik ${String(Tt.D/10).replace(".", ",")} cm (sabit) · Vauth-Sagel ENVI Space XX Pro ${WASH[washModel(m.width)].name.replace('RAYLI ÇAMAŞIR SEPETİ ', '').toLowerCase()} (${WASH[washModel(m.width)].code})${m.width > washModel(m.width) + 20 ? ` · iki yanda ${(m.width - washModel(m.width))/2} mm dolgu` : ''}</p>` : '')
         : Tt.Wmin === Tt.Wmax ? `<p class="hint" style="margin:0 0 10px">Genişlik ${Tt.W/10} cm · derinlik ${String(Tt.D/10).replace(".", ",")} cm${Tt.Hmin === Tt.Hmax ? ` · yükseklik ${Tt.H/10} cm` : ''} (sabit)${Tt.pantry ? ` · Vauth-Sagel VS TAL Gate ${Tt.tg.set}, ${Tt.trays} Planero sepet` : ''}</p>` : wField('m-width', 'm', m.width, Tt.Wmin, Tt.Wmax, Tt.Wstep || W_STEP) + (tallDepthAdj(m) // derinlik ayarlı (kullanıcı 2026-10-22): mekanizmasız boy dolapta 20–60 cm
           ? `<div class="field"><label for="m-depth">Derinlik <output>${modD(m)} mm</output></label><input type="range" id="m-depth" min="${TALL_DMIN}" max="${TALL_DMAX}" step="${TALL_DSTEP}" value="${modD(m)}" data-m="depth"></div>`
-            + (tallOne(m) || tallElcik(m) ? `<p class="hint" style="margin:-6px 0 10px">İç çekmece en az ${IDR_MIN_D/10} cm derinlikte konur.</p>` : '')
+            + (tallOne(m) || tallElcik(m) ? `<p class="hint" style="margin:-6px 0 10px">İç çekmece en az ${IDR_MIN_D/10} cm derinlikte konur${sideGola(m) ? " (golalıda çekmeceler gola kadar geride: alüminyum golada 35 cm, ahşap golada 40 cm)" : ""}.</p>` : '')
           : `<p class="hint" style="margin:-6px 0 10px">Derinlik sabit ${String(Tt.D/10).replace('.', ',')} cm</p>`)}
       ${sideGola(m) ? `<p class="hint" style="margin:-4px 0 10px">Gola modülün ${m.hinge === 'L' ? 'sağ' : 'sol'} yanından ${J_GAP/10} cm dışa taşar (el payı) · dolabın kapladığı genişlik ${(m.width + J_GAP)/10} cm${msT(m, m.hinge === 'L' ? 'right' : 'left') ? ' + kapama' : ''}</p>` : ''}
       ${Tt.Hopts ? `<div class="field"><label for="m-height">Yükseklik <output>${m.height} mm</output></label><input type="range" id="m-height" min="${Tt.Hmin}" max="${Tt.Hmax}" step="50" value="${m.height}" data-m="height"></div>` // sürgü; normalize izinli değerlere (Hopts) çeker
