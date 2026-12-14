@@ -368,7 +368,7 @@ const TOP_T = [6,30,80,120]; // tezgah kalınlıkları (kullanıcı 2026-10-22; 
 const W_MIN = 300, W_MAX = 1200, W_STEP = 50; // tezgah altı modül genişliği mm (C1, C2, C3 hepsi 30–120 cm; kullanıcı kararı), 5 cm adım
 const wMax = m => (TYPES[m.type] && TYPES[m.type].Wmax) || W_MAX; // tipe göre üst sınır (boy dolaplar kendi Wmax'ı; tezgah altı W_MAX)
 /* modül grupları: C1/C2/C3 çekmece sayısına göre, B1 boy */
-const CATS = {c1:'C1 - Tek Çekmece', c2:'C2 - İki Çekmece', c3:'C3 - Üç Çekmece', b1:'B1 - Boy', b2:'B2 - Çift Kapak Boy', u1:'U1 - Üst Tek Kapak', u2:'U2 - Üst İki Kapak'}; // U1 / U2 üst modüller (kullanıcı 2026-10-20)
+const CATS = {c1:'C1 - Tek Çekmece', c2:'C2 - İki Çekmece', c3:'C3 - Üç Çekmece', b1:'B1 - Boy', b2:'B2 - Çift Kapak Boy', b3:'B3 - Bazalı Boy', bm:'BM - Mekanizmalı', u1:'U1 - Üst Tek Kapak', u2:'U2 - Üst İki Kapak'}; // U1 / U2 üst modüller (kullanıcı 2026-10-20)
 /* H: askıda gövde yüksekliği; base:true (bazalı) modülde yerden tezgah altına, baza dahil */
 const TYPES = {
   c1_30:{cat:'c1', label:'C1 · 30 cm', short:'C1-30', H:300},
@@ -377,17 +377,17 @@ const TYPES = {
   c3_75:{cat:'c3', label:'C3 · 75 cm (bazalı)', short:'C3-75', H:750, base:true},
   c3_85:{cat:'c3', label:'C3 · 85 cm (bazalı)', short:'C3-85', H:850, base:true},
   b1:{cat:'b1', label:'B1 - Boy', short:'B1', H:1200, Hmin:1200, Hmax:1800, W:300, Wmin:300, Wmax:500, D:350, tall:true}, // derinlik 35 cm SABİT (ayarı yok) // duvara asılı boy dolap: iki kapak, arada gola
-  b1b:{cat:'b1', label:'B1 - Bazalı Boy', short:'B1B', H:1800, Hmin:1800, Hmax:2000, W:300, Wmin:300, Wmax:500, D:350, tall:true, plinth:80}, // B1 BAZALI CAM KAPAKLI (kullanıcı 2026-12-14 "b1 için de bazalı cam kapaklı ekle"): yere basan, 8 cm baza, tek cam kapak, 30–50 × 180–200 cm (baza dahil), derinlik 35 sabit
+  b1b:{cat:'b3', label:'B1 - Bazalı Boy', short:'B1B', H:1800, Hmin:1800, Hmax:2000, W:300, Wmin:300, Wmax:500, D:350, tall:true, plinth:80}, // B1 BAZALI CAM KAPAKLI (kullanıcı 2026-12-14 "b1 için de bazalı cam kapaklı ekle"): yere basan, 8 cm baza, tek cam kapak, 30–50 × 180–200 cm (baza dahil), derinlik 35 sabit
   b2:{cat:'b2', label:'B2 - Çift Kapak Boy', short:'B2', H:1200, Hmin:800, Hmax:1800, W:600, Wmin:600, Wmax:1000, Wstep:100, D:350, tall:true, pair:true}, // duvara asılı, iki gövde, yan yana iki kapak (sol/sağ menteşe), gola ise ortada dikey
-  b2b:{cat:'b2', label:'B2 - Bazalı Boy', short:'B2B', H:1800, Hmin:1800, Hmax:2000, W:600, Wmin:600, Wmax:1000, Wstep:100, D:350, tall:true, pair:true, plinth:80}, // BAZALI BOY DOLAP (kullanıcı 2026-12-10): yere basan, 8 cm baza, iki gövde yan yana iki kapak (gola ya da push-open seçilir), 60–100 × 180–200 cm (baza dahil), derinlik 35 cm sabit
-  b1k150:{cat:'b1', label:'B1 - Kiler 150', short:'B1-K150', H:1500, Hmin:1500, Hmax:1500, W:450, Wmin:450, Wmax:450, D:565, tall:true, pantry:true, trays:4, tg:{set:'1450–1700 mm', frame:['90006622', '4 kiler çerçevesi 400/450 mm']}}, // KİLER MEKANİZMALI BOY DOLAP (2026-10-09): en 45 / derinlik 56,5 (arkalık 25 mm içeride, kullanıcı kararı) / boy SABİT; Vauth-Sagel VS TAL Gate Planero Lava, 4 sepet
-  b1k175:{cat:'b1', label:'B1 - Kiler 175', short:'B1-K175', H:1750, Hmin:1750, Hmax:1750, W:450, Wmin:450, Wmax:450, D:565, tall:true, pantry:true, trays:5, tg:{set:'1700–1950 mm', frame:['90007481', '5 kiler çerçevesi 500 mm']}}, // 175 cm: VS TAL Gate 1700–1950 mm seti, 5 Planero sepet (makroaks.com.tr ürün listesi)
+  b2b:{cat:'b3', label:'B2 - Bazalı Boy', short:'B2B', H:1800, Hmin:1800, Hmax:2000, W:600, Wmin:600, Wmax:1000, Wstep:100, D:350, tall:true, pair:true, plinth:80}, // BAZALI BOY DOLAP (kullanıcı 2026-12-10): yere basan, 8 cm baza, iki gövde yan yana iki kapak (gola ya da push-open seçilir), 60–100 × 180–200 cm (baza dahil), derinlik 35 cm sabit
+  b1k150:{cat:'bm', label:'B1 - Kiler 150', short:'B1-K150', H:1500, Hmin:1500, Hmax:1500, W:450, Wmin:450, Wmax:450, D:565, tall:true, pantry:true, trays:4, tg:{set:'1450–1700 mm', frame:['90006622', '4 kiler çerçevesi 400/450 mm']}}, // KİLER MEKANİZMALI BOY DOLAP (2026-10-09): en 45 / derinlik 56,5 (arkalık 25 mm içeride, kullanıcı kararı) / boy SABİT; Vauth-Sagel VS TAL Gate Planero Lava, 4 sepet
+  b1k175:{cat:'bm', label:'B1 - Kiler 175', short:'B1-K175', H:1750, Hmin:1750, Hmax:1750, W:450, Wmin:450, Wmax:450, D:565, tall:true, pantry:true, trays:5, tg:{set:'1700–1950 mm', frame:['90007481', '5 kiler çerçevesi 500 mm']}}, // 175 cm: VS TAL Gate 1700–1950 mm seti, 5 Planero sepet (makroaks.com.tr ürün listesi)
   /* ÜST MODÜLLER (kullanıcı 2026-10-20): duvara asılı üst dolap, DİZİLİMDEN BAĞIMSIZ (m.x = orta çizgi, m.bottom = alt kenar yerden; ilk konulduğunda tezgahın 50 cm üstü);
      U1 tek kapak (menteşe sol / sağ), U2 iki kapak (sol soldan, sağ sağdan); genişlik U1 30–60, U2 60–120 cm (5 cm), yükseklik 40–90 cm (10 cm), derinlik 25 cm sabit;
      kulp: gola (gövde ALTINDA profil, kapak profili örter), push-open (TIP-ON), çubuk kulp; isteğe bağlı AYNALI KAPAK (m.mirrorDoor); ayarlı raflar, Blum 107° menteşe (gerçek hareket) */
   u1:{cat:'u1', label:'U1 - Üst Tek Kapak', short:'U1', H:600, Hmin:400, Hmax:900, Hstep:100, W:400, Wmin:300, Wmax:600, Wstep:50, D:250, upper:true},
   u2:{cat:'u2', label:'U2 - Üst İki Kapak', short:'U2', H:600, Hmin:400, Hmax:900, Hstep:100, W:800, Wmin:600, Wmax:1200, Wstep:50, D:250, upper:true, pair:true},
-  b1w:{cat:'b1', label:'B1 - Çamaşır', short:'B1-Ç', H:1500, Hmin:1250, Hmax:1800, Hopts:[1250, 1300, 1400, 1500, 1600, 1700, 1800], W:450, Wmin:300, Wmax:600, Wopts:[300, 400, 450, 600], D:565, tall:true, wash:true} // ÇAMAŞIR SEPETLİ BOY DOLAP (2026-10-09): altta Vauth-Sagel ENVI Space XX Pro raylı çamaşır sepeti (çekmece kapak), arada gola, üstte raflı menteşeli kapak; derinlik 56,5 SABİT (arkalık 25 mm içeride; kullanıcı kararı)
+  b1w:{cat:'bm', label:'B1 - Çamaşır', short:'B1-Ç', H:1500, Hmin:1250, Hmax:1800, Hopts:[1250, 1300, 1400, 1500, 1600, 1700, 1800], W:450, Wmin:300, Wmax:600, Wopts:[300, 400, 450, 600], D:565, tall:true, wash:true} // ÇAMAŞIR SEPETLİ BOY DOLAP (2026-10-09): altta Vauth-Sagel ENVI Space XX Pro raylı çamaşır sepeti (çekmece kapak), arada gola, üstte raflı menteşeli kapak; derinlik 56,5 SABİT (arkalık 25 mm içeride; kullanıcı kararı)
 };
 const isTall = m => !!(TYPES[m.type] && TYPES[m.type].tall);
 /* BOY DOLAP DERİNLİĞİ AYARLI (kullanıcı 2026-10-22): mekanizmasız boy dolaplarda (B1 tek / iki kapak, B2 golalı / elcikli) 20–60 cm, 5 cm adım (m.depth, mm);
@@ -3705,17 +3705,19 @@ function renderLeft(){
   let body = '';
   if (tab === 'modul'){
     const types = Object.entries(TYPES).filter(([, v]) => v.cat === lt);
-    const hint = lt === 'b1' ? 'Duvara asılı boy dolap, tezgahın yanında durur. Boy: iki kapak, tek kapak ya da cam kapaklı (cam raflı) · Bazalı cam kapaklı: yere basar, 8 cm baza · Kiler: VS TAL Gate · Çamaşır: altta sepet, üstte raflı kapak.'
-      : lt === 'b2' ? 'Duvara asılı çift kapaklı boy dolap, tezgahın yanında durur. Çift kapakta kulp tipi gola, push-open ya da elcik; ayrıca cam kapaklı (cam raflı) ve yere basan bazalı (8 cm baza).'
+    const hint = lt === 'b1' ? 'Duvara asılı boy dolap, tezgahın yanında durur: iki kapak, tek kapak ya da cam kapaklı (cam raflı).'
+      : lt === 'b2' ? 'Duvara asılı çift kapaklı boy dolap, tezgahın yanında durur. Çift kapakta kulp tipi gola, push-open ya da elcik; ayrıca cam kapaklı (cam raflı).'
+      : lt === 'b3' ? 'Yere basan bazalı boy dolap (8 cm baza + ayarlı ayaklar), 180–200 cm (baza dahil): B1B tek cam kapak; B2B çift kapak ya da çift cam kapak.'
+      : lt === 'bm' ? 'Mekanizmalı boy dolap (Vauth-Sagel), 56,5 cm derin, kulp gola: Kiler VS TAL Gate (150 / 175), Çamaşır ENVI Space XX Pro (altta sepet, üstte raflı kapak).'
       : lt === 'u1' || lt === 'u2' ? `Duvara asılı üst dolap, 25 cm derin, ${lt === 'u1' ? 'tek kapak (30–60 cm)' : 'iki kapak (60–120 cm)'}, 40–90 cm boy. Dizilimden bağımsız: tezgahın 50 cm üstüne gelir, yeri Modül Konumu'ndan ayarlanır.`
       : lt === 'c3' ? 'Bazalı, yere basar; tezgah üstüne oturur.' : 'Askı; tezgahın altına asılır.';
-    // grup düğmeleri iki satır (kullanıcı 2026-10-20, 7 düğme sıkışıktı): üstte tezgah altı C1–C3, altta boy B1–B2 ve üst U1–U2
+    // grup düğmeleri üç satır (kullanıcı 2026-10-20 iki satır; 2026-12-14 B3 bazalı / BM mekanizmalı eklendi): tezgah altı C1–C3, boy B1 B2 B3 BM, üst U1 U2
     const catBtns = ks => `<div class="seg">${ks.map(k => `<button data-act="libtype" data-v="${k}" aria-pressed="${lt === k}" title="${CATS[k]}">${CATS[k].split(' - ')[0]}</button>`).join('')}</div>`;
-    body = `<div class="libcats">${catBtns(Object.keys(CATS).filter(k => k[0] === 'c'))}<div style="height:6px"></div>${catBtns(Object.keys(CATS).filter(k => k[0] !== 'c'))}</div>
+    body = `<div class="libcats">${['c', 'b', 'u'].map(g => catBtns(Object.keys(CATS).filter(k => k[0] === g))).join('<div style="height:6px"></div>')}</div>
       <h2 class="sec" style="margin:0">${CATS[lt]}</h2>
       <p class="hint" style="margin:-8px 0 0">${hint} ${lt === 'u1' || lt === 'u2' ? 'Karta tıklayın, seçili modülün üstüne eklenir.' : 'Karta tıklayın, seçili modülün sağına eklenir.'}</p>
       <div class="lib">${types.flatMap(([tk, tv]) => LAYOUTS[tk].map(L => `<button class="card" data-act="add" data-type="${tk}" data-layout="${L.id}" title="Dizilime ekle">
-        ${layoutSVG(tk, L)}<span class="nm">${tv.upper ? `${tv.Wmin/10}–${tv.Wmax/10} × ${tv.Hmin/10}–${tv.Hmax/10} cm` : tv.tall ? (tv.Hmin === tv.Hmax ? tv.H/10 : (L.hMin || tv.Hmin)/10 + '–' + tv.Hmax/10) + ' cm' : tv.H/10 + ' cm'} · ${L.name}</span><span class="sub">${partsTxt(L)}${L.hidden ? ' · gizli' : ''}</span></button>`)).join('')}</div>`;
+        ${layoutSVG(tk, L)}<span class="nm">${lt === 'b3' || lt === 'bm' ? tv.short + ' · ' : ''}${tv.upper ? `${tv.Wmin/10}–${tv.Wmax/10} × ${tv.Hmin/10}–${tv.Hmax/10} cm` : tv.tall ? (tv.Hmin === tv.Hmax ? tv.H/10 : (L.hMin || tv.Hmin)/10 + '–' + tv.Hmax/10) + ' cm' : tv.H/10 + ' cm'} · ${L.name}</span><span class="sub">${partsTxt(L)}${L.hidden ? ' · gizli' : ''}</span></button>`)).join('')}</div>`;
   } else if (tab === 'malzeme'){
     body = `<section><h2 class="sec">Gövde</h2>
       <div class="field"><select id="body-mat" data-k="body.mat" aria-label="Gövde malzemesi">${matSel(c.body.mat)}</select></div>
